@@ -1,0 +1,568 @@
+const User = require("../models/User.js");
+const bcrypt = require("bcrypt");
+
+const {
+  generateToken,
+} = require("../utils/jwt.js");
+
+const sendRes = require("../utils/sendRes.js");
+const { validateEmail, generateTokenId, generateOtp } = require("../utils/Helper.js");
+const TokenBlacklist = require("../models/TokenBlacklist.js");
+
+// =====================================================
+// DEFAULT ROUTE
+// =====================================================
+const DefaultController = async (req, res) => {
+  try {
+    return sendRes(res, 200, true, "Users Route.");
+  } catch (e) {
+    console.log("Error :" + e?.message);
+  }
+};
+
+// =====================================================
+// SIGN UP
+// =====================================================
+const SignUp = async (req, res) => {
+  try {
+    const {
+      firstName,
+      lastName,
+      email,
+      password,
+    } = req.body;
+
+    // Validate fields
+    if (!firstName || !lastName || !email || !password) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "All fields are required."
+      );
+    }
+
+    // Password validation
+    if (password.length < 6) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "Password must be at least 6 characters long."
+      );
+    }
+
+    // Normalize email
+    const normalizedEmail = validateEmail(email.toLowerCase().trim());
+
+    if (!normalizedEmail) {
+      return sendRes(
+        res,
+        402,
+        false,
+        "invalid email account."
+      );
+    }
+
+    // Check existing user
+    const existingUser = await User.findOne({
+      email: email.toLowerCase().trim(),
+    });
+
+    if (existingUser) {
+      return sendRes(
+        res,
+        409,
+        false,
+        "User already exists with this email."
+      );
+    }
+
+    // Hash password
+    const hashedPassword = await bcrypt.hash(
+      password,
+      12
+    );
+    const { otp, expiresAt } = generateOtp();
+    // Create user
+    const user = await User.create({
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      email: email.toLowerCase().trim(),
+      password: hashedPassword,
+      accountType: "user",
+      auth: {
+        authenticated: false,
+        otp: otp,
+        expiresAt
+      }
+    });
+
+    // Generate token
+    const token = generateToken({
+      id: user._id.toString(),
+      role: "user",
+      email: user.email,
+    });
+
+    return sendRes(
+      res,
+      201,
+      true,
+      "Account created successfully.",
+      {
+        token,
+        user: {
+          id: user._id,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email,
+        },
+      }
+    );
+
+  } catch (error) {
+    console.error("SignUp Error:", error);
+
+    return sendRes(
+      res,
+      500,
+      false,
+      "Something went wrong while creating the account."
+    );
+  }
+};
+
+
+// =====================================================
+// SIGN IN
+// =====================================================
+const SignIn = async (req, res) => {
+  try {
+    const {
+      email,
+      password,
+    } = req.body;
+
+    // Validate fields
+    if (!email || !password) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "Email and password are required."
+      );
+    }
+
+    // Normalize email
+    const normalizedEmail = validateEmail(email.toLowerCase().trim());
+    if (!normalizedEmail) {
+      return sendRes(
+        res,
+        402,
+        false,
+        "invalid email account."
+      );
+    }
+
+    // Find user
+    const user = await User.findOne({
+      email: email.toLowerCase().trim(),
+    });
+
+    if (!user) {
+      return sendRes(
+        res,
+        401,
+        false,
+        "Invalid email or password."
+      );
+    }
+
+    // Compare password
+    const isPasswordValid = await bcrypt.compare(
+      password,
+      user.password
+    );
+
+    if (!isPasswordValid) {
+      return sendRes(
+        res,
+        401,
+        false,
+        "Invalid email or password."
+      );
+    }
+
+    // Generate token
+    const token = generateToken({
+      id: user._id.toString(),
+      role: "user",
+      email: user.email,
+    });
+
+    return sendRes(
+      res,
+      200,
+      true,
+      "Signed in successfully.",
+      {
+        token,
+        user: {
+          id: user._id,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email,
+          isVerified: user?.auth?.authenticated === true
+        },
+      }
+    );
+
+  } catch (error) {
+    console.error("SignIn Error:", error);
+
+    return sendRes(
+      res,
+      500,
+      false,
+      "Something went wrong while signing in."
+    );
+  }
+};
+
+// =====================================================
+// Auth Verify
+// =====================================================
+const AuthVerify = async (req, res) => {
+  try {
+    const { kind, otp } = req.body;
+    const { id } = req.user;
+
+    // Maximum OTP attempts allowed
+    const MAX_OTP_ATTEMPTS = 3;
+
+    // Basic validation
+    if (!kind || !otp) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "Verification type and OTP are required."
+      );
+    }
+
+    // Validate OTP format
+    if (!/^\d{6}$/.test(String(otp))) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "OTP must be a valid 6-digit number."
+      );
+    }
+
+    // Find user
+    const user = await User.findById(id);
+
+    if (!user) {
+      return sendRes(
+        res,
+        404,
+        false,
+        "User not found."
+      );
+    }
+
+    // Check if already authenticated
+    if (user.auth?.authenticated) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "Authentication already completed."
+      );
+    }
+
+    // Check OTP exists
+    if (!user.auth?.otp) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "OTP not found. Please request a new OTP."
+      );
+    }
+
+    // Check maximum attempts
+    if ((user.auth.otpAttempts || 0) >= MAX_OTP_ATTEMPTS) {
+      // Clear OTP after maximum attempts
+      user.auth.otp = "";
+      user.auth.otpExp = null;
+      user.auth.otpAttempts = 0;
+
+      await user.save();
+
+      return sendRes(
+        res,
+        429,
+        false,
+        "Maximum OTP attempts exceeded. Please request a new OTP."
+      );
+    }
+
+    // Check OTP expiration
+    if (
+      !user.auth.otpExp ||
+      new Date(user.auth.otpExp).getTime() < Date.now()
+    ) {
+      user.auth.otp = "";
+      user.auth.otpExp = null;
+      user.auth.otpAttempts = 0;
+
+      await user.save();
+
+      return sendRes(
+        res,
+        400,
+        false,
+        "OTP has expired. Please request a new OTP."
+      );
+    }
+
+    // Check OTP
+    if (String(user.auth.otp) !== String(otp)) {
+      user.auth.otpAttempts = (user.auth.otpAttempts || 0) + 1;
+
+      const attemptsLeft =
+        MAX_OTP_ATTEMPTS - user.auth.otpAttempts;
+
+      // Lock OTP after last failed attempt
+      if (attemptsLeft <= 0) {
+        user.auth.otp = "";
+        user.auth.otpExp = null;
+        user.auth.otpAttempts = 0;
+
+        await user.save();
+
+        return sendRes(
+          res,
+          429,
+          false,
+          "Maximum OTP attempts exceeded. Please request a new OTP."
+        );
+      }
+
+      await user.save();
+
+      return sendRes(
+        res,
+        400,
+        false,
+        `Invalid OTP. ${attemptsLeft} attempt${attemptsLeft === 1 ? "" : "s"
+        } remaining.`
+      );
+    }
+
+    // OTP verified successfully
+    user.auth.authenticated = true;
+
+    // Clear OTP data after successful verification
+    user.auth.otp = "";
+    user.auth.otpExp = null;
+    user.auth.otpAttempts = 0;
+
+    await user.save();
+
+    return sendRes(
+      res,
+      200,
+      true,
+      `${kind} verification successful.`
+    );
+
+  } catch (err) {
+    console.log("Auth Error : " + err?.message);
+
+    return sendRes(
+      res,
+      500,
+      false,
+      "Auth verification failed."
+    );
+  }
+};
+
+
+// =====================================================
+// Auth Retry
+// =====================================================
+const ReAuthOtp = async (req, res) => {
+  try {
+    const { id } = req.user;
+
+    if (!id) {
+      return sendRes(
+        res,
+        401,
+        false,
+        "Unauthorized request."
+      );
+    }
+
+    const user = await User.findById(id);
+
+    if (!user) {
+      return sendRes(
+        res,
+        404,
+        false,
+        "User not found."
+      );
+    }
+
+    // Generate 6-digit OTP
+    const { otp, expiresAt } = generateOtp();
+
+    user.auth.otp = otp;
+    user.auth.otpExp = expiresAt;
+    user.auth.otpAttempts = 0;
+    user.auth.authenticated = false;
+
+    await user.save();
+
+    // Send OTP email here
+    // await sendOtpEmail(user.email, otp);
+
+    return sendRes(
+      res,
+      200,
+      true,
+      "A new OTP has been sent to your registered email."
+    );
+
+  } catch (err) {
+    console.log("ReAuth OTP Error : " + err?.message);
+
+    return sendRes(
+      res,
+      500,
+      false,
+      "Unable to send re-authentication OTP."
+    );
+  }
+};
+
+// =====================================================
+// GET PROFILE
+// =====================================================
+const GetProfile = async (req, res) => {
+  try {
+
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return sendRes(
+        res,
+        401,
+        false,
+        "Invalid user token."
+      );
+    }
+
+    const user = await User.findById(userId).select(
+      "-password -auth.otp -auth.otpExp"
+    );
+
+    if (!user) {
+      return sendRes(
+        res,
+        404,
+        false,
+        "User not found."
+      );
+    }
+
+    return sendRes(
+      res,
+      200,
+      true,
+      "Profile fetched successfully.",
+      {
+        user,
+      }
+    );
+
+  } catch (error) {
+    console.error("GetProfile Error:", error);
+
+    return sendRes(
+      res,
+      500,
+      false,
+      "Something went wrong while fetching profile."
+    );
+  }
+};
+
+
+// =====================================================
+// LOGOUT
+// =====================================================
+const Logout = async (req, res) => {
+  try {
+
+    const {
+      jti,
+      exp,
+    } = req.user;
+
+    if (!jti || !exp) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "Invalid token."
+      );
+    }
+
+    // JWT exp is in seconds
+    const expiresAt = new Date(exp * 1000);
+
+    await TokenBlacklist.create({
+      jti,
+      expiresAt,
+    });
+
+    return sendRes(
+      res,
+      200,
+      true,
+      "Logged out successfully."
+    );
+
+  } catch (error) {
+
+    console.error(
+      "Logout Error:",
+      error
+    );
+
+    return sendRes(
+      res,
+      500,
+      false,
+      "Something went wrong while logging out."
+    );
+  }
+};
+
+
+module.exports = {
+  SignIn,
+  SignUp,
+  AuthVerify,
+  ReAuthOtp,
+  DefaultController,
+  GetProfile,
+  Logout
+};
