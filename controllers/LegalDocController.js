@@ -624,4 +624,6 @@ module.exports = {
   updateDoc,
   deleteDoc,
   getDocumentUrl,
+  uploadToS3,
+  deleteFromS3
 };

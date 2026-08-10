@@ -12,6 +12,8 @@ connectDb(process.env.MONGODB_URI)
 const userRoutes = require("./routes/UserRoutes.js");
 const adminRoutes = require("./routes/AdminRoutes.js");
 const legalDocRoutes = require("./routes/LegalDocRoutes.js");
+const ourVideoRoutes = require("./routes/OurVideoRoutes.js");
+const galleryRoutes = require("./routes/galleryRoutes.js");
 
 const API_VERSION = process.env.API_VERSION || 'v1';
 
@@ -19,6 +21,8 @@ const API_VERSION = process.env.API_VERSION || 'v1';
 app.use(`/${API_VERSION}/user`, userRoutes);
 app.use(`/${API_VERSION}/admin`, adminRoutes);
 app.use(`/${API_VERSION}/admin/doc`, legalDocRoutes);
+app.use(`/${API_VERSION}/admin/our-videos`, ourVideoRoutes);
+app.use(`/${API_VERSION}/admin/gallery`, galleryRoutes);
 
 // Define your routes here
 app.get('/', (req, res) => {
