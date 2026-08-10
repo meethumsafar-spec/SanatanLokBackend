@@ -8,6 +8,7 @@ const {
 const sendRes = require("../utils/sendRes.js");
 const { validateEmail, generateTokenId, generateOtp } = require("../utils/Helper.js");
 const TokenBlacklist = require("../models/TokenBlacklist.js");
+const { sendOtpEmail } = require("../services/mailService.js");
 
 // =====================================================
 // DEFAULT ROUTE
@@ -104,8 +105,8 @@ const SignUp = async (req, res) => {
       role: "user",
       email: user.email,
     });
-
-    return sendRes(
+ 
+    const res = sendRes(
       res,
       201,
       true,
@@ -120,6 +121,17 @@ const SignUp = async (req, res) => {
         },
       }
     );
+
+    setImmediate(async () => {
+      await sendOtpEmail({
+        to: user.email,
+        name: `${user.firstName} ${user.lastName}`,
+        otp,
+        expiresIn: "10 minutes",
+      });
+    }, 0); 
+
+    return res;
 
   } catch (error) {
     console.error("SignUp Error:", error);
