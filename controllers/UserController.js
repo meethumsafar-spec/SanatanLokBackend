@@ -106,7 +106,7 @@ const SignUp = async (req, res) => {
       email: user.email,
     });
  
-    const res = sendRes(
+    const apiRes = sendRes(
       res,
       201,
       true,
@@ -118,6 +118,8 @@ const SignUp = async (req, res) => {
           firstName: user.firstName,
           lastName: user.lastName,
           email: user.email,
+          role: "user",
+          isVerified: user?.auth?.authenticated === true
         },
       }
     );
@@ -131,7 +133,7 @@ const SignUp = async (req, res) => {
       });
     }, 0); 
 
-    return res;
+    return apiRes;
 
   } catch (error) {
     console.error("SignUp Error:", error);
@@ -225,6 +227,7 @@ const SignIn = async (req, res) => {
           firstName: user.firstName,
           lastName: user.lastName,
           email: user.email,
+          role: "user",
           isVerified: user?.auth?.authenticated === true
         },
       }
@@ -444,13 +447,23 @@ const ReAuthOtp = async (req, res) => {
 
     // Send OTP email here
     // await sendOtpEmail(user.email, otp);
-
-    return sendRes(
+    const apiRes = sendRes(
       res,
       200,
       true,
       "A new OTP has been sent to your registered email."
     );
+
+    setImmediate(async () => {
+      await sendOtpEmail({
+        to: user.email,
+        name: `${user.firstName} ${user.lastName}`,
+        otp,
+        expiresIn: "10 minutes",
+      });
+    }, 0);
+
+    return apiRes;
 
   } catch (err) {
     console.log("ReAuth OTP Error : " + err?.message);
@@ -483,7 +496,7 @@ const GetProfile = async (req, res) => {
 
     const user = await User.findById(userId).select(
       "-password -auth.otp -auth.otpExp"
-    );
+    ).lean();
 
     if (!user) {
       return sendRes(
@@ -500,7 +513,14 @@ const GetProfile = async (req, res) => {
       true,
       "Profile fetched successfully.",
       {
-        user,
+        user:{
+          id: user._id,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email,
+          role: user?.accountType,
+          isVerified: user?.auth?.authenticated === true
+        },
       }
     );
 

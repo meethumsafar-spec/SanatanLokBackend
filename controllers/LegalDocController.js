@@ -243,6 +243,7 @@ const getDocs = async (req, res) => {
     return sendRes(
       res,
       200,
+      true,
       "Legal documents fetched successfully",
       {
         documents,

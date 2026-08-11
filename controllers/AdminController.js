@@ -116,6 +116,8 @@ const SignUp = async (req, res) => {
                     firstName: user.firstName,
                     lastName: user.lastName,
                     email: user.email,
+                    role: "admin",
+                    isVerified: user?.auth?.authenticated === true
                 },
             }
         );
@@ -213,6 +215,7 @@ const SignIn = async (req, res) => {
                     firstName: user.firstName,
                     lastName: user.lastName,
                     email: user.email,
+                    role: "admin",
                     isVerified: user?.auth?.authenticated === true
                 },
             }
