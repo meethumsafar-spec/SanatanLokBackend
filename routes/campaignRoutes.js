@@ -1,0 +1,109 @@
+const express = require("express");
+
+const router = express.Router();
+
+const {
+    createCampaign,
+    getCampaigns,
+    getCampaignById,
+    updateCampaign,
+    deleteCampaign,
+    updateCampaignStatus,
+    toggleFeatured,
+    addCampaignImages,
+    deleteCampaignImage,
+} = require("../controllers/CampaignController.js");
+
+const auth = require("../middleware/AdminAuth.js");
+const { imageUpload } = require("../middleware/upload.js");
+
+
+// Create
+router.post(
+    "/",
+    auth,
+    imageUpload.fields([
+        {
+            name: "banner",
+            maxCount: 1,
+        },
+        {
+            name: "images",
+            maxCount: 10,
+        },
+    ]),
+    createCampaign
+);
+
+
+// Get all
+router.get(
+    "/",
+    getCampaigns
+);
+
+
+// Get one
+router.get(
+    "/:id",
+    getCampaignById
+);
+
+
+// Update
+router.put(
+    "/:id",
+    auth,
+    imageUpload.fields([
+        {
+            name: "banner",
+            maxCount: 1,
+        },
+    ]),
+    updateCampaign
+);
+
+
+// Delete
+router.delete(
+    "/:id",
+    auth,
+    deleteCampaign
+);
+
+
+// Status
+router.patch(
+    "/:id/status",
+    auth,
+    updateCampaignStatus
+);
+
+
+// Featured
+router.patch(
+    "/:id/featured",
+    auth,
+    toggleFeatured
+);
+
+
+// Add gallery images
+router.post(
+    "/:id/images",
+    auth,
+    imageUpload.fields([
+        {
+            name: "images",
+            maxCount: 10,
+        },
+    ]),
+    addCampaignImages
+);
+
+
+// Delete gallery image
+router.delete("/:id/images/:imageId", auth, );
+
+
+module.exports = router;

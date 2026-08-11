@@ -179,7 +179,7 @@ const getDocs = async (req, res) => {
       page = 1,
       limit = 10,
       tag,
-      visibility,
+      visibility = "public",
       active,
     } = req.query;
 
@@ -230,7 +230,7 @@ const getDocs = async (req, res) => {
      */
     for (const document of documents) {
       if (
-        document.visibility === "private" &&
+        document.visibility !== "private" &&
         document.s3Id
       ) {
         document.url =

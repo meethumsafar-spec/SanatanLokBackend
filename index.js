@@ -1,10 +1,13 @@
 require('dotenv').config();
 const express = require('express');
+const morgan = require("morgan");
+const sendRes = require("./utils/sendRes.js");
 const app = express();
 const connectDb = require("./config/db.js");
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(morgan("tiny"));
 
 connectDb(process.env.MONGODB_URI)
 
@@ -14,24 +17,26 @@ const adminRoutes = require("./routes/AdminRoutes.js");
 const legalDocRoutes = require("./routes/LegalDocRoutes.js");
 const ourVideoRoutes = require("./routes/OurVideoRoutes.js");
 const galleryRoutes = require("./routes/galleryRoutes.js");
+const campaignRoutes = require("./routes/campaignRoutes.js");
 
 const API_VERSION = process.env.API_VERSION || 'v1';
 
 // routes middleware
 app.use(`/${API_VERSION}/user`, userRoutes);
 app.use(`/${API_VERSION}/admin`, adminRoutes);
-app.use(`/${API_VERSION}/admin/doc`, legalDocRoutes);
-app.use(`/${API_VERSION}/admin/our-videos`, ourVideoRoutes);
-app.use(`/${API_VERSION}/admin/gallery`, galleryRoutes);
+app.use(`/${API_VERSION}/doc`, legalDocRoutes);
+app.use(`/${API_VERSION}/our-videos`, ourVideoRoutes);
+app.use(`/${API_VERSION}/gallery`, galleryRoutes);
+app.use(`/${API_VERSION}/campaign`, campaignRoutes);
 
 // Define your routes here
 app.get('/', (req, res) => {
     res.json({ status: true, message: 'Welcome to the API!' });
 });
 
-
-app.use((err,req,res,next)=>{
+app.use((err,req,res,next) => {
     console.log(`Server Crash : ${err?.message}`);
+    return sendRes(res, 500, false, err?.message)
 });
 
 // Start the server
