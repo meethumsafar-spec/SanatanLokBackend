@@ -118,7 +118,7 @@ const SignUp = async (req, res) => {
           firstName: user.firstName,
           lastName: user.lastName,
           email: user.email,
-          role: "user",
+          role: user?.accountType,
           isVerified: user?.auth?.authenticated === true
         },
       }
@@ -211,7 +211,7 @@ const SignIn = async (req, res) => {
     // Generate token
     const token = generateToken({
       id: user._id.toString(),
-      role: "user",
+      role: user?.accountType,
       email: user.email,
     });
 
@@ -227,7 +227,7 @@ const SignIn = async (req, res) => {
           firstName: user.firstName,
           lastName: user.lastName,
           email: user.email,
-          role: "user",
+          role: user?.accountType,
           isVerified: user?.auth?.authenticated === true
         },
       }

@@ -35,16 +35,27 @@ const generateS3Key = (fileName, tag) => {
  * Upload file to S3
  */
 const uploadToS3 = async (file, key) => {
+  const objectKey = key || file?.key;
+  const fileBuffer = file?.buffer || file;
+  const contentType = file?.mimetype || "application/octet-stream";
+
+  if (!objectKey || !fileBuffer) {
+    throw new Error("S3 upload requires a valid file and key");
+  }
+
   const command = new PutObjectCommand({
     Bucket: BUCKET_NAME,
-    Key: key,
-    Body: file.buffer,
-    ContentType: file.mimetype,
+    Key: objectKey,
+    Body: fileBuffer,
+    ContentType: contentType,
   });
 
   await s3.send(command);
 
-  return key;
+  return {
+    key: objectKey,
+    url: `https://${BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${objectKey}`,
+  };
 };
 
 
@@ -96,6 +107,7 @@ const createDoc = async (req, res) => {
       return sendRes(
         res,
         400,
+        false,
         "Tag and title are required"
       );
     }
@@ -104,6 +116,7 @@ const createDoc = async (req, res) => {
       return sendRes(
         res,
         400,
+        false,
         "Legal document file is required"
       );
     }
@@ -112,6 +125,7 @@ const createDoc = async (req, res) => {
       return sendRes(
         res,
         400,
+        false,
         "Visibility must be public or private"
       );
     }
@@ -155,6 +169,7 @@ const createDoc = async (req, res) => {
     return sendRes(
       res,
       201,
+      true,
       "Legal document created successfully",
       document
     );
@@ -164,6 +179,7 @@ const createDoc = async (req, res) => {
     return sendRes(
       res,
       500,
+      false,
       "Failed to create legal document"
     );
   }
@@ -263,6 +279,7 @@ const getDocs = async (req, res) => {
     return sendRes(
       res,
       500,
+      false,
       "Failed to fetch legal documents"
     );
   }
@@ -288,6 +305,7 @@ const getDoc = async (req, res) => {
       return sendRes(
         res,
         404,
+        false,
         "Legal document not found"
       );
     }
@@ -312,6 +330,7 @@ const getDoc = async (req, res) => {
     return sendRes(
       res,
       200,
+      true,
       "Legal document fetched successfully",
       document
     );
@@ -321,6 +340,7 @@ const getDoc = async (req, res) => {
     return sendRes(
       res,
       500,
+      false,
       "Failed to fetch legal document"
     );
   }
@@ -341,6 +361,7 @@ const updateDoc = async (req, res) => {
       return sendRes(
         res,
         404,
+        false,
         "Legal document not found"
       );
     }
@@ -397,6 +418,7 @@ const updateDoc = async (req, res) => {
         return sendRes(
           res,
           400,
+          false,
           "Visibility must be public or private"
         );
       }
@@ -484,6 +506,7 @@ const updateDoc = async (req, res) => {
     return sendRes(
       res,
       200,
+      true,
       "Legal document updated successfully",
       document
     );
@@ -496,6 +519,7 @@ const updateDoc = async (req, res) => {
     return sendRes(
       res,
       500,
+      false,
       "Failed to update legal document"
     );
   }
@@ -516,6 +540,7 @@ const deleteDoc = async (req, res) => {
       return sendRes(
         res,
         404,
+        false,
         "Legal document not found"
       );
     }
@@ -546,6 +571,7 @@ const deleteDoc = async (req, res) => {
     return sendRes(
       res,
       200,
+      true,
       "Legal document deleted successfully"
     );
   } catch (error) {
@@ -557,6 +583,7 @@ const deleteDoc = async (req, res) => {
     return sendRes(
       res,
       500,
+      false,
       "Failed to delete legal document"
     );
   }
@@ -577,6 +604,7 @@ const getDocumentUrl = async (req, res) => {
       return sendRes(
         res,
         404,
+        false,
         "Legal document not found"
       );
     }
@@ -585,6 +613,7 @@ const getDocumentUrl = async (req, res) => {
       return sendRes(
         res,
         404,
+        false,
         "S3 file not found"
       );
     }
@@ -597,6 +626,7 @@ const getDocumentUrl = async (req, res) => {
     return sendRes(
       res,
       200,
+      true,
       "Document URL generated successfully",
       {
         url,
@@ -612,6 +642,7 @@ const getDocumentUrl = async (req, res) => {
     return sendRes(
       res,
       500,
+      false,
       "Failed to generate document URL"
     );
   }
@@ -626,5 +657,6 @@ module.exports = {
   deleteDoc,
   getDocumentUrl,
   uploadToS3,
-  deleteFromS3
+  deleteFromS3,
+  generateSignedUrl
 };

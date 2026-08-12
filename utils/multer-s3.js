@@ -26,7 +26,12 @@ const galleryUpload = multer({
     }),
 
     fileFilter: (req, file, cb) => {
-        if (file.mimetype.startsWith("image/")) {
+        const mimeIsImage = file.mimetype && file.mimetype.startsWith("image/");
+        const extensionMatches = /\.(jpg|jpeg|png|gif|webp|bmp|svg|tiff|tif|heic|heif|avif|jfif)$/i.test(
+            file.originalname || ""
+        );
+
+        if (mimeIsImage || extensionMatches) {
             cb(null, true);
         } else {
             cb(new Error("Only image files are allowed"), false);

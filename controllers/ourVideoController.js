@@ -13,6 +13,7 @@ const createVideo = async (req, res) => {
             return sendRes(
                 res,
                 400,
+                false,
                 "Title, description and YouTube URL are required"
             );
         }
@@ -28,6 +29,7 @@ const createVideo = async (req, res) => {
         return sendRes(
             res,
             201,
+            true,
             "Video created successfully",
             video
         );
@@ -37,6 +39,7 @@ const createVideo = async (req, res) => {
         return sendRes(
             res,
             500,
+            false,
             "Failed to create video"
         );
     }
@@ -56,6 +59,7 @@ const getVideos = async (req, res) => {
         return sendRes(
             res,
             200,
+            true,
             "Videos fetched successfully",
             videos
         );
@@ -65,6 +69,7 @@ const getVideos = async (req, res) => {
         return sendRes(
             res,
             500,
+            false,
             "Failed to fetch videos"
         );
     }
@@ -86,6 +91,7 @@ const getActiveVideos = async (req, res) => {
         return sendRes(
             res,
             200,
+            true,
             "Active videos fetched successfully",
             videos
         );
@@ -95,6 +101,7 @@ const getActiveVideos = async (req, res) => {
         return sendRes(
             res,
             500,
+            false,
             "Failed to fetch active videos"
         );
     }
@@ -116,6 +123,7 @@ const getVideoById = async (req, res) => {
             return sendRes(
                 res,
                 404,
+                false,
                 "Video not found"
             );
         }
@@ -123,6 +131,7 @@ const getVideoById = async (req, res) => {
         return sendRes(
             res,
             200,
+            true,
             "Video fetched successfully",
             video
         );
@@ -132,6 +141,7 @@ const getVideoById = async (req, res) => {
         return sendRes(
             res,
             500,
+            false,
             "Failed to fetch video"
         );
     }
@@ -153,6 +163,7 @@ const updateVideo = async (req, res) => {
             return sendRes(
                 res,
                 404,
+                false,
                 "Video not found"
             );
         }
@@ -174,6 +185,7 @@ const updateVideo = async (req, res) => {
                 return sendRes(
                     res,
                     400,
+                    false,
                     "Status must be either active or draft"
                 );
             }
@@ -186,6 +198,7 @@ const updateVideo = async (req, res) => {
         return sendRes(
             res,
             200,
+            true,
             "Video updated successfully",
             video
         );
@@ -195,6 +208,7 @@ const updateVideo = async (req, res) => {
         return sendRes(
             res,
             500,
+            false,
             "Failed to update video"
         );
     }
@@ -215,6 +229,7 @@ const deleteVideo = async (req, res) => {
             return sendRes(
                 res,
                 404,
+                false,
                 "Video not found"
             );
         }
@@ -224,6 +239,7 @@ const deleteVideo = async (req, res) => {
         return sendRes(
             res,
             200,
+            true,
             "Video deleted successfully"
         );
     } catch (error) {
@@ -232,6 +248,7 @@ const deleteVideo = async (req, res) => {
         return sendRes(
             res,
             500,
+            false,
             "Failed to delete video"
         );
     }

@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const mongoose = require("mongoose");
 
 const sendRes = require("../utils/sendRes.js");
@@ -6,7 +7,67 @@ const Campaign = require("../models/Campaign.js");
 const {
     uploadToS3,
     deleteFromS3,
+    generateSignedUrl,
 } = require("../controllers/LegalDocController.js");
+
+
+// ============================================================
+// HELPER: SIGN CAMPAIGN MEDIA URLS
+// ============================================================
+
+const generateUniqueCampaignKey = (prefix, file) => {
+    const originalName =
+        file?.originalname || "image";
+    const safeName = originalName
+        .replace(/\s+/g, "-")
+        .replace(/[^a-zA-Z0-9._-]/g, "-");
+    const extension = safeName.includes(".")
+        ? safeName.substring(safeName.lastIndexOf("."))
+        : "";
+    const baseName = safeName.includes(".")
+        ? safeName.substring(0, safeName.lastIndexOf("."))
+        : safeName;
+
+    return `${prefix}/${Date.now()}-${crypto.randomUUID()}-${baseName}${extension}`.replace(/-+/g, "-");
+};
+
+const withSignedCampaignUrls = async (campaignData) => {
+    if (!campaignData) {
+        return campaignData;
+    }
+
+    const plainCampaign =
+        campaignData.toObject
+            ? campaignData.toObject()
+            : campaignData;
+
+    if (plainCampaign.heroImage?.key) {
+        plainCampaign.heroImage.url = await generateSignedUrl(
+            plainCampaign.heroImage.key
+        );
+    }
+
+    if (plainCampaign.banner?.key) {
+        plainCampaign.banner.url = await generateSignedUrl(
+            plainCampaign.banner.key
+        );
+    }
+
+    if (Array.isArray(plainCampaign.images)) {
+        plainCampaign.images = await Promise.all(
+            plainCampaign.images.map(async (image) => {
+                if (!image?.key) return image;
+
+                return {
+                    ...image,
+                    url: await generateSignedUrl(image.key),
+                };
+            })
+        );
+    }
+
+    return plainCampaign;
+};
 
 
 // ============================================================
@@ -185,6 +246,53 @@ const createCampaign = async (req, res) => {
         }
 
         // ----------------------------------------------
+        // HERO IMAGE
+        // ----------------------------------------------
+
+        const heroImageFile =
+            req.files?.heroImage?.[0];
+
+        if (!heroImageFile) {
+            return sendRes(
+                res,
+                400,
+                false,
+                "Campaign hero image is required"
+            );
+        }
+
+        const heroImageUpload = await uploadToS3(
+            heroImageFile,
+            generateUniqueCampaignKey("campaigns/hero", heroImageFile)
+        );
+
+        if (!heroImageUpload) {
+            return sendRes(
+                res,
+                500,
+                false,
+                "Hero image upload failed"
+            );
+        }
+
+        const heroImageSignedUrl = await generateSignedUrl(
+            heroImageUpload.key
+        );
+
+        const heroImage = {
+            url: heroImageSignedUrl,
+            key: heroImageUpload.key,
+            originalName:
+                heroImageFile.originalname || "",
+            mimeType:
+                heroImageFile.mimetype || "",
+            size:
+                heroImageFile.size || 0,
+        };
+
+        uploadedKeys.push(heroImage.key);
+
+        // ----------------------------------------------
         // BANNER
         // ----------------------------------------------
 
@@ -202,7 +310,7 @@ const createCampaign = async (req, res) => {
 
         const bannerUpload = await uploadToS3(
             bannerFile,
-            "campaigns/banner"
+            generateUniqueCampaignKey("campaigns/banner", bannerFile)
         );
 
         if (!bannerUpload) {
@@ -214,8 +322,12 @@ const createCampaign = async (req, res) => {
             );
         }
 
+        const bannerSignedUrl = await generateSignedUrl(
+            bannerUpload.key
+        );
+
         const banner = {
-            url: bannerUpload.url,
+            url: bannerSignedUrl,
             key: bannerUpload.key,
             originalName:
                 bannerFile.originalname || "",
@@ -241,7 +353,7 @@ const createCampaign = async (req, res) => {
 
             const upload = await uploadToS3(
                 file,
-                "campaigns/images"
+                generateUniqueCampaignKey("campaigns/images", file)
             );
 
             if (!upload) {
@@ -250,8 +362,12 @@ const createCampaign = async (req, res) => {
                 );
             }
 
+            const imageSignedUrl = await generateSignedUrl(
+                upload.key
+            );
+
             const image = {
-                url: upload.url,
+                url: imageSignedUrl,
                 key: upload.key,
                 originalName:
                     file.originalname || "",
@@ -284,6 +400,8 @@ const createCampaign = async (req, res) => {
                 description:
                     description.trim(),
 
+                heroImage,
+
                 banner,
 
                 images,
@@ -309,12 +427,14 @@ const createCampaign = async (req, res) => {
                     parseBoolean(featured),
             });
 
+        const signedCampaign = await withSignedCampaignUrls(campaign);
+
         return sendRes(
             res,
             201,
             true,
             "Campaign created successfully",
-            campaign
+            signedCampaign
         );
 
     } catch (error) {
@@ -448,13 +568,19 @@ const getCampaigns = async (req, res) => {
             Campaign.countDocuments(filter),
         ]);
 
+        const campaignsWithSignedUrls = await Promise.all(
+            campaigns.map(async (campaignItem) => {
+                return await withSignedCampaignUrls(campaignItem);
+            })
+        );
+
         return sendRes(
             res,
             200,
             true,
             "Campaigns fetched successfully",
             {
-                campaigns,
+                campaigns: campaignsWithSignedUrls,
                 pagination: {
                     page: pageNumber,
                     limit: limitNumber,
@@ -519,12 +645,14 @@ const getCampaignById = async (req, res) => {
             );
         }
 
+        const signedCampaign = await withSignedCampaignUrls(campaign);
+
         return sendRes(
             res,
             200,
             true,
             "Campaign fetched successfully",
-            campaign
+            signedCampaign
         );
 
     } catch (error) {
@@ -769,6 +897,59 @@ const updateCampaign = async (req, res) => {
         }
 
         // ----------------------------------------------
+        // NEW HERO IMAGE
+        // ----------------------------------------------
+
+        const heroImageFile =
+            req.files?.heroImage?.[0];
+
+        if (heroImageFile) {
+            const upload = await uploadToS3(
+                heroImageFile,
+                generateUniqueCampaignKey("campaigns/hero", heroImageFile)
+            );
+
+            if (!upload) {
+                throw new Error(
+                    "Hero image upload failed"
+                );
+            }
+
+            uploadedKeys.push(upload.key);
+
+            const oldHeroImageKey =
+                campaign.heroImage?.key;
+
+            const signedHeroImageUrl = await generateSignedUrl(
+                upload.key
+            );
+
+            campaign.heroImage = {
+                url: signedHeroImageUrl,
+                key: upload.key,
+                originalName:
+                    heroImageFile.originalname || "",
+                mimeType:
+                    heroImageFile.mimetype || "",
+                size:
+                    heroImageFile.size || 0,
+            };
+
+            if (oldHeroImageKey) {
+                try {
+                    await deleteFromS3(
+                        oldHeroImageKey
+                    );
+                } catch (error) {
+                    console.error(
+                        "Old hero image deletion failed:",
+                        error
+                    );
+                }
+            }
+        }
+
+        // ----------------------------------------------
         // NEW BANNER
         // ----------------------------------------------
 
@@ -779,7 +960,7 @@ const updateCampaign = async (req, res) => {
             const upload =
                 await uploadToS3(
                     bannerFile,
-                    "campaigns/banner"
+                    generateUniqueCampaignKey("campaigns/banner", bannerFile)
                 );
 
             if (!upload) {
@@ -792,11 +973,15 @@ const updateCampaign = async (req, res) => {
                 upload.key
             );
 
+            const signedBannerUrl = await generateSignedUrl(
+                upload.key
+            );
+
             const oldBannerKey =
                 campaign.banner?.key;
 
             campaign.banner = {
-                url: upload.url,
+                url: signedBannerUrl,
                 key: upload.key,
                 originalName:
                     bannerFile.originalname || "",
@@ -823,12 +1008,14 @@ const updateCampaign = async (req, res) => {
 
         await campaign.save();
 
+        const signedCampaign = await withSignedCampaignUrls(campaign);
+
         return sendRes(
             res,
             200,
             true,
             "Campaign updated successfully",
-            campaign
+            signedCampaign
         );
 
     } catch (error) {
@@ -910,6 +1097,23 @@ const deleteCampaign = async (req, res) => {
                 false,
                 "You are not allowed to delete this campaign"
             );
+        }
+
+        // ----------------------------------------------
+        // DELETE HERO IMAGE
+        // ----------------------------------------------
+
+        if (campaign.heroImage?.key) {
+            try {
+                await deleteFromS3(
+                    campaign.heroImage.key
+                );
+            } catch (error) {
+                console.error(
+                    "Hero image deletion failed:",
+                    error
+                );
+            }
         }
 
         // ----------------------------------------------
@@ -1048,12 +1252,14 @@ const updateCampaignStatus = async (req, res) => {
 
         await campaign.save();
 
+        const signedCampaign = await withSignedCampaignUrls(campaign);
+
         return sendRes(
             res,
             200,
             true,
             "Campaign status updated successfully",
-            campaign
+            signedCampaign
         );
 
     } catch (error) {
@@ -1130,6 +1336,8 @@ const toggleFeatured = async (req, res) => {
 
         await campaign.save();
 
+        const signedCampaign = await withSignedCampaignUrls(campaign);
+
         return sendRes(
             res,
             200,
@@ -1137,7 +1345,7 @@ const toggleFeatured = async (req, res) => {
             campaign.featured
                 ? "Campaign marked as featured"
                 : "Campaign removed from featured",
-            campaign
+            signedCampaign
         );
 
     } catch (error) {
@@ -1230,7 +1438,7 @@ const addCampaignImages = async (req, res) => {
             const upload =
                 await uploadToS3(
                     file,
-                    "campaigns/images"
+                    generateUniqueCampaignKey("campaigns/images", file)
                 );
 
             if (!upload) {
@@ -1243,8 +1451,12 @@ const addCampaignImages = async (req, res) => {
                 upload.key
             );
 
+            const signedImageUrl = await generateSignedUrl(
+                upload.key
+            );
+
             campaign.images.push({
-                url: upload.url,
+                url: signedImageUrl,
                 key: upload.key,
                 originalName:
                     file.originalname || "",
@@ -1259,12 +1471,14 @@ const addCampaignImages = async (req, res) => {
 
         await campaign.save();
 
+        const signedCampaign = await withSignedCampaignUrls(campaign);
+
         return sendRes(
             res,
             200,
             true,
             "Campaign images added successfully",
-            campaign
+            signedCampaign
         );
 
     } catch (error) {
@@ -1395,12 +1609,14 @@ const deleteCampaignImage = async (req, res) => {
             }
         }
 
+        const signedCampaign = await withSignedCampaignUrls(campaign);
+
         return sendRes(
             res,
             200,
             true,
             "Campaign image deleted successfully",
-            campaign
+            signedCampaign
         );
 
     } catch (error) {

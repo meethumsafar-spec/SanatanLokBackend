@@ -28,6 +28,10 @@ router.post(
             maxCount: 1,
         },
         {
+            name: "heroImage",
+            maxCount: 1,
+        },
+        {
             name: "images",
             maxCount: 10,
         },
@@ -56,8 +60,16 @@ router.put(
     auth,
     imageUpload.fields([
         {
+            name: "heroImage",
+            maxCount: 1,
+        },
+        {
             name: "banner",
             maxCount: 1,
+        },
+        {
+            name: "images",
+            maxCount: 10,
         },
     ]),
     updateCampaign
@@ -103,7 +115,11 @@ router.post(
 
 
 // Delete gallery image
-router.delete("/:id/images/:imageId", auth, );
+router.delete(
+    "/:id/images/:imageId",
+    auth,
+    deleteCampaignImage
+);
 
 
 module.exports = router;

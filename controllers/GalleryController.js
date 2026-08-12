@@ -4,9 +4,21 @@ const sendRes = require("../utils/sendRes.js");
 // Change these imports to match your existing S3 utility
 const {
     uploadToS3,
-    deleteFromS3
+    deleteFromS3,
+    generateSignedUrl
 } = require("./LegalDocController.js");
 
+const withGallerySignedUrl = async (galleryItem) => {
+    if (!galleryItem || !galleryItem.imageKey) {
+        return galleryItem;
+    }
+
+    const signedUrl = await generateSignedUrl(galleryItem.imageKey);
+    return {
+        ...galleryItem.toObject ? galleryItem.toObject() : galleryItem,
+        imageUrl: signedUrl,
+    };
+};
 
 /**
  * Upload Gallery Image
@@ -25,6 +37,7 @@ const uploadImage = async (req, res) => {
             return sendRes(
                 res,
                 400,
+                false,
                 "Title is required"
             );
         }
@@ -33,16 +46,26 @@ const uploadImage = async (req, res) => {
             return sendRes(
                 res,
                 400,
+                false,
                 "Gallery image is required"
             );
         }
 
         // Upload image to S3
+        const s3Key = `gallery/${Date.now()}-${req.file.originalname}`;
         const s3Result = await uploadToS3(
-            req.file.buffer,
-            req.file.mimetype,
-            `gallery/${Date.now()}-${req.file.originalname}`
+            req.file,
+            s3Key
         );
+
+        if (!s3Result?.url || !s3Result?.key) {
+            return sendRes(
+                res,
+                500,
+                false,
+                "Failed to upload gallery image"
+            );
+        }
 
         const gallery = await Gallery.create({
             uploadedBy: req.user.id,
@@ -66,11 +89,21 @@ const uploadImage = async (req, res) => {
             order: order ? Number(order) : 0,
         });
 
+        const url = await generateSignedUrl(s3Result?.key);
+
         return sendRes(
             res,
             201,
+            true,
             "Gallery image uploaded successfully",
-            gallery
+            {
+                title: gallery?.title,
+                description: gallery?.description,
+                status: gallery?.status,
+                order: gallery?.order,
+                imageUrl: url,
+                imageKey: gallery?.imageKey
+            }
         );
 
     } catch (error) {
@@ -79,6 +112,7 @@ const uploadImage = async (req, res) => {
         return sendRes(
             res,
             500,
+            false,
             "Failed to upload gallery image"
         );
     }
@@ -99,13 +133,27 @@ const getGallery = async (req, res) => {
             .sort({
                 order: 1,
                 createdAt: -1,
-            });
+            })
+            .lean();
+
+        const galleryWithUrls = await Promise.all(
+            gallery.map(async (item) => {
+                if (!item.imageKey) return item;
+
+                const signedUrl = await generateSignedUrl(item.imageKey);
+                return {
+                    ...item,
+                    imageUrl: signedUrl,
+                };
+            })
+        );
 
         return sendRes(
             res,
             200,
+            true,
             "Gallery fetched successfully",
-            gallery
+            galleryWithUrls
         );
 
     } catch (error) {
@@ -114,6 +162,7 @@ const getGallery = async (req, res) => {
         return sendRes(
             res,
             500,
+            false,
             "Failed to fetch gallery"
         );
     }
@@ -132,13 +181,27 @@ const getActiveGallery = async (req, res) => {
             .sort({
                 order: 1,
                 createdAt: -1,
-            });
+            })
+            .lean();
+
+        const galleryWithUrls = await Promise.all(
+            gallery.map(async (item) => {
+                if (!item.imageKey) return item;
+
+                const signedUrl = await generateSignedUrl(item.imageKey);
+                return {
+                    ...item,
+                    imageUrl: signedUrl,
+                };
+            })
+        );
 
         return sendRes(
             res,
             200,
+            true,
             "Active gallery fetched successfully",
-            gallery
+            galleryWithUrls
         );
 
     } catch (error) {
@@ -150,6 +213,7 @@ const getActiveGallery = async (req, res) => {
         return sendRes(
             res,
             500,
+            false,
             "Failed to fetch active gallery"
         );
     }
@@ -168,21 +232,31 @@ const getGalleryById = async (req, res) => {
             .populate(
                 "uploadedBy",
                 "firstName lastName email"
-            );
+            )
+            .lean();
 
         if (!gallery) {
             return sendRes(
                 res,
                 404,
+                false,
                 "Gallery image not found"
             );
         }
 
+        const galleryWithUrl = gallery.imageKey
+            ? {
+                ...gallery,
+                imageUrl: await generateSignedUrl(gallery.imageKey),
+            }
+            : gallery;
+
         return sendRes(
             res,
             200,
+            true,
             "Gallery image fetched successfully",
-            gallery
+            galleryWithUrl
         );
 
     } catch (error) {
@@ -194,6 +268,7 @@ const getGalleryById = async (req, res) => {
         return sendRes(
             res,
             500,
+            false,
             "Failed to fetch gallery image"
         );
     }
@@ -227,6 +302,7 @@ const updateGallery = async (req, res) => {
             return sendRes(
                 res,
                 404,
+                false,
                 "Gallery image not found"
             );
         }
@@ -239,6 +315,7 @@ const updateGallery = async (req, res) => {
                 return sendRes(
                     res,
                     400,
+                    false,
                     "Title cannot be empty"
                 );
             }
@@ -255,6 +332,7 @@ const updateGallery = async (req, res) => {
                 return sendRes(
                     res,
                     400,
+                    false,
                     "Status must be either active or draft"
                 );
             }
@@ -279,10 +357,18 @@ const updateGallery = async (req, res) => {
 
             // Upload new image
             const s3Result = await uploadToS3(
-                req.file.buffer,
-                req.file.mimetype,
+                req.file,
                 newKey
             );
+
+            if (!s3Result?.url || !s3Result?.key) {
+                return sendRes(
+                    res,
+                    500,
+                    false,
+                    "Failed to upload updated gallery image"
+                );
+            }
 
             // Update MongoDB
             gallery.imageUrl = s3Result.url;
@@ -319,6 +405,7 @@ const updateGallery = async (req, res) => {
         return sendRes(
             res,
             200,
+            true,
             "Gallery updated successfully",
             gallery
         );
@@ -332,6 +419,7 @@ const updateGallery = async (req, res) => {
         return sendRes(
             res,
             500,
+            false,
             "Failed to update gallery"
         );
     }
@@ -352,6 +440,7 @@ const deleteGallery = async (req, res) => {
             return sendRes(
                 res,
                 404,
+                false,
                 "Gallery image not found"
             );
         }
@@ -373,6 +462,7 @@ const deleteGallery = async (req, res) => {
                 return sendRes(
                     res,
                     500,
+                    false,
                     "Failed to delete image from storage"
                 );
             }
@@ -386,6 +476,7 @@ const deleteGallery = async (req, res) => {
         return sendRes(
             res,
             200,
+            true,
             "Gallery image deleted successfully"
         );
 
@@ -398,6 +489,7 @@ const deleteGallery = async (req, res) => {
         return sendRes(
             res,
             500,
+            false,
             "Failed to delete gallery image"
         );
     }

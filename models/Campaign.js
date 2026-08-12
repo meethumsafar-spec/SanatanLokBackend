@@ -34,6 +34,37 @@ const CampaignSchema = new mongoose.Schema(
             maxlength: 10000,
         },
 
+        heroImage: {
+            url: {
+                type: String,
+                required: true,
+                trim: true,
+            },
+
+            key: {
+                type: String,
+                required: true,
+                trim: true,
+            },
+
+            originalName: {
+                type: String,
+                default: "",
+                trim: true,
+            },
+
+            mimeType: {
+                type: String,
+                default: "",
+                trim: true,
+            },
+
+            size: {
+                type: Number,
+                default: 0,
+            },
+        },
+
         // Campaign banner
         banner: {
             url: {
