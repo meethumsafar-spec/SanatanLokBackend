@@ -6,7 +6,7 @@ const {
     getGalleryById,
     updateGallery,
     deleteGallery,
-} = require("../controllers/galleryController.js");
+} = require("../controllers/GalleryController.js");
 const authMiddleware = require("../middleware/AdminAuth.js");
 const {imageUpload} = require("../middleware/upload.js");
 const router = express.Router();
