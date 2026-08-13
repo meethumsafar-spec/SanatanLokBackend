@@ -1,0 +1,1 @@
+import{It as e,Pt as t,Rt as n,r}from"./index-DFXuXYIB.js";var i=t(),a=({children:t,requiredRole:a})=>{let{isAuthenticated:o,user:s}=r(),c=n();return o?a&&s?.role!==a?(0,i.jsx)(e,{to:`/`,replace:!0}):t:(0,i.jsx)(e,{to:`/auth/sign-in`,replace:!0,state:{from:c}})};export{a as default};

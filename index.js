@@ -2,6 +2,7 @@ require('dotenv').config();
 const cors = require("cors");
 const express = require('express');
 const morgan = require("morgan");
+const path = require("path");
 const sendRes = require("./utils/sendRes.js");
 const app = express();
 const connectDb = require("./config/db.js");
@@ -37,8 +38,19 @@ app.use(`/${API_VERSION}/gallery`, galleryRoutes);
 app.use(`/${API_VERSION}/campaign`, campaignRoutes);
 
 // Define your routes here
-app.get('/', (req, res) => {
+app.get('/api', (req, res) => {
     res.json({ status: true, message: 'Welcome to the API!' });
+});
+
+// React build folder
+const reactBuildPath = path.join(__dirname, "react-app");
+
+// Serve React static files
+app.use(express.static(reactBuildPath));
+
+// React Router fallback
+app.get(/.*/, (req, res) => {
+    res.sendFile(path.join(reactBuildPath, "index.html"));
 });
 
 app.use((err,req,res,next) => {
