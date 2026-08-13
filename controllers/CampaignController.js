@@ -1,14 +1,8 @@
-const crypto = require("crypto");
-const mongoose = require("mongoose");
-
-const sendRes = require("../utils/sendRes.js");
-const Campaign = require("../models/Campaign.js");
-
-const {
-    uploadToS3,
-    deleteFromS3,
-    generateSignedUrl,
-} = require("../controllers/LegalDocController.js");
+import crypto from 'crypto';
+import mongoose from 'mongoose';
+import sendRes from '../utils/sendRes.js';
+import Campaign from '../models/Campaign.js';
+import { uploadToS3, deleteFromS3, generateSignedUrl } from './LegalDocController.js';
 
 
 // ============================================================
@@ -1639,14 +1633,4 @@ const deleteCampaignImage = async (req, res) => {
 // EXPORT
 // ============================================================
 
-module.exports = {
-    createCampaign,
-    getCampaigns,
-    getCampaignById,
-    updateCampaign,
-    deleteCampaign,
-    updateCampaignStatus,
-    toggleFeatured,
-    addCampaignImages,
-    deleteCampaignImage,
-};
+export { createCampaign, getCampaigns, getCampaignById, updateCampaign, deleteCampaign, updateCampaignStatus, toggleFeatured, addCampaignImages, deleteCampaignImage };

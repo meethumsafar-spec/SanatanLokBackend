@@ -1,15 +1,7 @@
-const {
-  verifyToken,
-} = require("../utils/jwt.js");
-
-const TokenBlacklist = require(
-  "../models/TokenBlacklist.js"
-);
-
-const sendRes = require(
-  "../utils/sendRes.js"
-);
-const User = require("../models/User.js");
+import { verifyToken } from '../utils/jwt.js';
+import TokenBlacklist from '../models/TokenBlacklist.js';
+import sendRes from '../utils/sendRes.js';
+import User from '../models/User.js';
 
 const authMiddleware = async (req, res, next) => {
   try {
@@ -93,4 +85,4 @@ const authMiddleware = async (req, res, next) => {
 };
 
 
-module.exports = authMiddleware;
+export default authMiddleware;

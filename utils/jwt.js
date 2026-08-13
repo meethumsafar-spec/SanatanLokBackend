@@ -1,7 +1,7 @@
-const jwt = require("jsonwebtoken");
-const {generateTokenId} = require("./Helper");
+import jwt from 'jsonwebtoken';
+import { generateTokenId } from './Helper.js';
 
-const generateToken = (payload, expiresIn = "24h") => {
+export const generateToken = (payload, expiresIn = '24h') => {
   return jwt.sign(
     {
       ...payload,
@@ -14,14 +14,6 @@ const generateToken = (payload, expiresIn = "24h") => {
   );
 };
 
-const verifyToken = (token) => {
-  return jwt.verify(
-    token,
-    process.env.JWT_SECRET
-  );
-};
-
-module.exports = {
-  generateToken,
-  verifyToken,
+export const verifyToken = (token) => {
+  return jwt.verify(token, process.env.JWT_SECRET);
 };

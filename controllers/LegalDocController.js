@@ -1,18 +1,9 @@
-const crypto = require("crypto");
-
-const {
-  PutObjectCommand,
-  GetObjectCommand,
-  DeleteObjectCommand,
-} = require("@aws-sdk/client-s3");
-
-const {
-  getSignedUrl,
-} = require("@aws-sdk/s3-request-presigner");
-
-const LegalDocument = require("../models/LegalDocument.js");
-const sendRes = require("../utils/sendRes.js");
-const s3 = require("../config/s3.js");
+import crypto from 'crypto';
+import { GetObjectCommand, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import LegalDocument from '../models/LegalDocument.js';
+import sendRes from '../utils/sendRes.js';
+import s3 from '../config/s3.js';
 
 const BUCKET_NAME = process.env.AWS_S3_BUCKET_NAME;
 
@@ -173,18 +164,18 @@ const createDoc = async (req, res) => {
       "Legal document created successfully",
       document
     );
+
   } catch (error) {
-    console.error("createDoc error:", error);
+    console.error('createDoc error:', error);
 
     return sendRes(
       res,
       500,
       false,
-      "Failed to create legal document"
+      'Failed to create legal document'
     );
   }
-};
-
+}
 
 /**
  * GET ALL DOCUMENTS
@@ -649,7 +640,7 @@ const getDocumentUrl = async (req, res) => {
 };
 
 
-module.exports = {
+export {
   createDoc,
   getDocs,
   getDoc,
@@ -658,5 +649,5 @@ module.exports = {
   getDocumentUrl,
   uploadToS3,
   deleteFromS3,
-  generateSignedUrl
+  generateSignedUrl,
 };

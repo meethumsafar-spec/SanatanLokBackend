@@ -12,4 +12,4 @@ const sendRes = (
   });
 };
 
-module.exports = sendRes;
+export default sendRes;

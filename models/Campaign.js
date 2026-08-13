@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+import mongoose from 'mongoose';
 
 const CampaignSchema = new mongoose.Schema(
     {
@@ -215,30 +215,16 @@ const CampaignSchema = new mongoose.Schema(
 // Virtual: Progress Percentage
 // ==========================================
 
-CampaignSchema.virtual("progressPercentage").get(function () {
+CampaignSchema.virtual('progressPercentage').get(function () {
     if (!this.fundraisingGoal || this.fundraisingGoal <= 0) {
         return 0;
     }
 
-    const percentage =
-        (this.amountRaised / this.fundraisingGoal) * 100;
+    const percentage = (this.amountRaised / this.fundraisingGoal) * 100;
 
-    return Math.min(
-        Math.round(percentage),
-        100
-    );
+    return Math.min(Math.round(percentage), 100);
 });
 
+CampaignSchema.set('toJSON', { virtuals: true });
 
-CampaignSchema.set(
-    "toJSON",
-    {
-        virtuals: true,
-    }
-);
-
-
-module.exports = mongoose.model(
-    "Campaign",
-    CampaignSchema
-);
+export default mongoose.model('Campaign', CampaignSchema);

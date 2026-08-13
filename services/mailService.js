@@ -1,4 +1,4 @@
-const nodemailer = require("nodemailer");
+import nodemailer from 'nodemailer';
 
 
 // ==========================================
@@ -558,9 +558,4 @@ Sanatanlok Kalyan Foundation
 // EXPORT
 // ==========================================
 
-module.exports = {
-    sendMail,
-    sendOtpEmail,
-    sendWelcomeEmail,
-    verifyMailConnection,
-};
+export { sendMail, sendOtpEmail, sendWelcomeEmail, verifyMailConnection };

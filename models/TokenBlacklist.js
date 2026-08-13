@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+import mongoose from 'mongoose';
 
 const TokenBlacklistSchema = new mongoose.Schema(
   {
@@ -8,7 +8,6 @@ const TokenBlacklistSchema = new mongoose.Schema(
       unique: true,
       index: true,
     },
-
     expiresAt: {
       type: Date,
       required: true,
@@ -20,12 +19,6 @@ const TokenBlacklistSchema = new mongoose.Schema(
 );
 
 // Automatically remove expired blacklist entries
-TokenBlacklistSchema.index(
-  { expiresAt: 1 },
-  { expireAfterSeconds: 0 }
-);
+TokenBlacklistSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
-module.exports = mongoose.model(
-  "TokenBlacklist",
-  TokenBlacklistSchema
-);
+export default mongoose.model('TokenBlacklist', TokenBlacklistSchema);

@@ -1,4 +1,5 @@
-const crypto = require("crypto");
+import crypto from 'crypto';
+
 const validateEmail = (email = null) => {
   if (!email) {
     return false;
@@ -29,4 +30,4 @@ const generateOtp = (expiresInMinutes = 10) => {
   };
 };
 
-module.exports = {validateEmail, generateTokenId, generateOtp};
+export {validateEmail, generateTokenId, generateOtp};

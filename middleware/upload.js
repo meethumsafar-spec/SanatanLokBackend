@@ -1,4 +1,4 @@
-const multer = require("multer");
+import multer from 'multer';
 
 const storage = multer.memoryStorage();
 
@@ -76,7 +76,4 @@ const imageUpload = multer({
 });
 
 
-module.exports = {
-    upload,
-    imageUpload,
-};
+export { upload, imageUpload };

@@ -1,6 +1,5 @@
-const OurVideo = require("../models/OurVideo.js");
-const sendRes = require("../utils/sendRes.js");
-
+import OurVideo from '../models/OurVideo.js';
+import sendRes from '../utils/sendRes.js';
 /**
  * Create Video
  * POST /api/videos
@@ -255,11 +254,4 @@ const deleteVideo = async (req, res) => {
 };
 
 
-module.exports = {
-    createVideo,
-    getVideos,
-    getActiveVideos,
-    getVideoById,
-    updateVideo,
-    deleteVideo,
-};
+export { createVideo, getVideos, getActiveVideos, getVideoById, updateVideo, deleteVideo };

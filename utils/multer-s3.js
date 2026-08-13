@@ -1,6 +1,6 @@
-const multer = require("multer");
-const multerS3 = require("multer-s3");
-const { S3Client } = require("@aws-sdk/client-s3");
+import multer from 'multer';
+import multerS3 from 'multer-s3';
+import { S3Client } from '@aws-sdk/client-s3';
 
 const s3 = new S3Client({
     region: process.env.AWS_REGION,
@@ -16,9 +16,7 @@ const galleryUpload = multer({
         bucket: process.env.AWS_S3_BUCKET_NAME,
 
         key: (req, file, cb) => {
-            const fileName =
-                `${Date.now()}-${file.originalname.replace(/\s+/g, "-")}`;
-
+            const fileName = `${Date.now()}-${file.originalname.replace(/\s+/g, '-')}`;
             cb(null, `gallery/${fileName}`);
         },
 
@@ -26,15 +24,15 @@ const galleryUpload = multer({
     }),
 
     fileFilter: (req, file, cb) => {
-        const mimeIsImage = file.mimetype && file.mimetype.startsWith("image/");
+        const mimeIsImage = file.mimetype && file.mimetype.startsWith('image/');
         const extensionMatches = /\.(jpg|jpeg|png|gif|webp|bmp|svg|tiff|tif|heic|heif|avif|jfif)$/i.test(
-            file.originalname || ""
+            file.originalname || ''
         );
 
         if (mimeIsImage || extensionMatches) {
             cb(null, true);
         } else {
-            cb(new Error("Only image files are allowed"), false);
+            cb(new Error('Only image files are allowed'), false);
         }
     },
 
@@ -43,6 +41,4 @@ const galleryUpload = multer({
     },
 });
 
-module.exports = {
-    galleryUpload,
-};
+export { galleryUpload };

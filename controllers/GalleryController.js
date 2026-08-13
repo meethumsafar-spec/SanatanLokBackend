@@ -1,12 +1,7 @@
-const Gallery = require("../models/Gallery.js");
-const sendRes = require("../utils/sendRes.js");
+import Gallery from '../models/Gallery.js';
+import sendRes from '../utils/sendRes.js';
 
-// Change these imports to match your existing S3 utility
-const {
-    uploadToS3,
-    deleteFromS3,
-    generateSignedUrl
-} = require("./LegalDocController.js");
+import { uploadToS3, deleteFromS3, generateSignedUrl } from './LegalDocController.js';
 
 const withGallerySignedUrl = async (galleryItem) => {
     if (!galleryItem || !galleryItem.imageKey) {
@@ -496,11 +491,4 @@ const deleteGallery = async (req, res) => {
 };
 
 
-module.exports = {
-    uploadImage,
-    getGallery,
-    getActiveGallery,
-    getGalleryById,
-    updateGallery,
-    deleteGallery,
-};
+export { uploadImage, getGallery, getActiveGallery, getGalleryById, updateGallery, deleteGallery };

@@ -1,28 +1,16 @@
-const express = require("express");
-
-const {
-    createVideo,
-    getVideos,
-    getActiveVideos,
-    getVideoById,
-    updateVideo,
-    deleteVideo,
-} = require("../controllers/ourVideoController.js");
-
-const authMiddleware = require("../middleware/AdminAuth.js");
+import express from 'express';
+import * as OurVideoController from '../controllers/ourVideoController.js';
+import authMiddleware from '../middleware/AdminAuth.js';
 
 const router = express.Router();
 
-router.post("/", authMiddleware, createVideo);
+const { createVideo, getVideos, getActiveVideos, getVideoById, updateVideo, deleteVideo } = OurVideoController;
 
-router.get("/", getVideos);
+router.post('/', authMiddleware, createVideo);
+router.get('/', getVideos);
+router.get('/active', getActiveVideos);
+router.get('/:id', getVideoById);
+router.put('/:id', authMiddleware, updateVideo);
+router.delete('/:id', authMiddleware, deleteVideo);
 
-router.get("/active", getActiveVideos);
-
-router.get("/:id", getVideoById);
-
-router.put("/:id", authMiddleware, updateVideo);
-
-router.delete("/:id", authMiddleware, deleteVideo);
-
-module.exports = router;
+export default router;

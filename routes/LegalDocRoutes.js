@@ -1,17 +1,10 @@
-const express = require("express");
+import express from 'express';
+import { upload } from '../middleware/upload.js';
+import * as LegalDocController from '../controllers/LegalDocController.js';
 
 const router = express.Router();
 
-const { upload } = require("../middleware/upload.js");
-
-const {
-  createDoc,
-  getDocs,
-  getDoc,
-  updateDoc,
-  deleteDoc,
-  getDocumentUrl,
-} = require("../controllers/LegalDocController.js");
+const { createDoc, getDocs, getDoc, updateDoc, deleteDoc, getDocumentUrl } = LegalDocController;
 
 // CREATE
 router.post("/", upload.single("file"), createDoc);
@@ -31,4 +24,4 @@ router.put("/:id", upload.single("file"), updateDoc);
 // DELETE
 router.delete("/:id", deleteDoc);
 
-module.exports = router;
+export default router;

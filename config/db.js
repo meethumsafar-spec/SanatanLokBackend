@@ -1,4 +1,5 @@
-const mongoose = require("mongoose");
+import mongoose from 'mongoose';
+
 const connectDb = (dbUrl) => {
     try {
         if (!dbUrl) {
@@ -11,4 +12,4 @@ const connectDb = (dbUrl) => {
     }
 };
 
-module.exports = connectDb;
+export default connectDb;

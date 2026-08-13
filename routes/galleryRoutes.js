@@ -1,15 +1,11 @@
-const express = require("express");
-const {
-    uploadImage,
-    getGallery,
-    getActiveGallery,
-    getGalleryById,
-    updateGallery,
-    deleteGallery,
-} = require("../controllers/GalleryController.js");
-const authMiddleware = require("../middleware/AdminAuth.js");
-const {imageUpload} = require("../middleware/upload.js");
+import express from 'express';
+import * as GalleryController from '../controllers/GalleryController.js';
+import authMiddleware from '../middleware/AdminAuth.js';
+import { imageUpload } from '../middleware/upload.js';
+
 const router = express.Router();
+
+const { uploadImage, getGallery, getActiveGallery, getGalleryById, updateGallery, deleteGallery } = GalleryController;
 
 // Create
 router.post("/", authMiddleware, imageUpload.single("image"), uploadImage);
@@ -29,4 +25,4 @@ router.put("/:id", authMiddleware, imageUpload.single("image"), updateGallery);
 // Delete
 router.delete("/:id", authMiddleware, deleteGallery);
 
-module.exports = router;
+export default router;

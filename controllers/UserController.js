@@ -1,14 +1,10 @@
-const User = require("../models/User.js");
-const bcrypt = require("bcrypt");
-
-const {
-  generateToken,
-} = require("../utils/jwt.js");
-
-const sendRes = require("../utils/sendRes.js");
-const { validateEmail, generateTokenId, generateOtp } = require("../utils/Helper.js");
-const TokenBlacklist = require("../models/TokenBlacklist.js");
-const { sendOtpEmail } = require("../services/mailService.js");
+import User from '../models/User.js';
+import bcrypt from 'bcrypt';
+import { generateToken } from '../utils/jwt.js';
+import sendRes from '../utils/sendRes.js';
+import { validateEmail, generateTokenId, generateOtp } from '../utils/Helper.js';
+import TokenBlacklist from '../models/TokenBlacklist.js';
+import { sendOtpEmail } from '../services/mailService.js';
 
 // =====================================================
 // DEFAULT ROUTE
@@ -589,7 +585,7 @@ const Logout = async (req, res) => {
 };
 
 
-module.exports = {
+export {
   SignIn,
   SignUp,
   AuthVerify,

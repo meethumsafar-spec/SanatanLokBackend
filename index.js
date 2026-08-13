@@ -1,11 +1,16 @@
-require('dotenv').config();
-const cors = require("cors");
-const express = require('express');
-const morgan = require("morgan");
-const path = require("path");
-const sendRes = require("./utils/sendRes.js");
+import dotenv from 'dotenv';
+import cors from 'cors';
+import express from 'express';
+import morgan from 'morgan';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import sendRes from './utils/sendRes.js';
+import connectDb from './config/db.js';
+
+dotenv.config();
 const app = express();
-const connectDb = require("./config/db.js");
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 app.use(express.json());
 app.use(
@@ -20,12 +25,12 @@ app.use(morgan("tiny"));
 connectDb(process.env.MONGODB_URI)
 
 // routes
-const userRoutes = require("./routes/UserRoutes.js");
-const adminRoutes = require("./routes/AdminRoutes.js");
-const legalDocRoutes = require("./routes/LegalDocRoutes.js");
-const ourVideoRoutes = require("./routes/OurVideoRoutes.js");
-const galleryRoutes = require("./routes/galleryRoutes.js");
-const campaignRoutes = require("./routes/campaignRoutes.js");
+import userRoutes from './routes/UserRoutes.js';
+import adminRoutes from './routes/AdminRoutes.js';
+import legalDocRoutes from './routes/LegalDocRoutes.js';
+import ourVideoRoutes from './routes/OurVideoRoutes.js';
+import galleryRoutes from './routes/galleryRoutes.js';
+import campaignRoutes from './routes/campaignRoutes.js';
 
 const API_VERSION = process.env.API_VERSION || 'v1';
 

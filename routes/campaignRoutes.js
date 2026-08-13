@@ -1,4 +1,7 @@
-const express = require("express");
+import express from 'express';
+import * as CampaignController from '../controllers/CampaignController.js';
+import auth from '../middleware/AdminAuth.js';
+import { imageUpload } from '../middleware/upload.js';
 
 const router = express.Router();
 
@@ -12,10 +15,7 @@ const {
     toggleFeatured,
     addCampaignImages,
     deleteCampaignImage,
-} = require("../controllers/CampaignController.js");
-
-const auth = require("../middleware/AdminAuth.js");
-const { imageUpload } = require("../middleware/upload.js");
+} = CampaignController;
 
 
 // Create
@@ -122,4 +122,4 @@ router.delete(
 );
 
 
-module.exports = router;
+export default router;

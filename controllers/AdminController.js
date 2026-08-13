@@ -1,17 +1,13 @@
-const User = require("../models/User.js");
-const Campaign = require("../models/Campaign.js");
-const Gallery = require("../models/Gallery.js");
-const LegalDocument = require("../models/LegalDocument.js");
-const OurVideo = require("../models/OurVideo.js");
-const bcrypt = require("bcrypt");
-
-const {
-    generateToken,
-} = require("../utils/jwt.js");
-
-const sendRes = require("../utils/sendRes.js");
-const { validateEmail, generateTokenId, generateOtp } = require("../utils/Helper.js");
-const TokenBlacklist = require("../models/TokenBlacklist.js");
+import User from '../models/User.js';
+import Campaign from '../models/Campaign.js';
+import Gallery from '../models/Gallery.js';
+import LegalDocument from '../models/LegalDocument.js';
+import OurVideo from '../models/OurVideo.js';
+import bcrypt from 'bcrypt';
+import { generateToken } from '../utils/jwt.js';
+import sendRes from '../utils/sendRes.js';
+import { validateEmail, generateTokenId, generateOtp } from '../utils/Helper.js';
+import TokenBlacklist from '../models/TokenBlacklist.js';
 
 // =====================================================
 // DEFAULT ROUTE
@@ -549,11 +545,4 @@ const GetDashboardSummary = async (req, res) => {
     }
 };
 
-module.exports = {
-    SignIn,
-    SignUp,
-    GetAllUsers,
-    GetUserProfileById,
-    GetDashboardSummary,
-    UpdateAdminCredentials,
-}
+export { SignIn, SignUp, GetAllUsers, GetUserProfileById, GetDashboardSummary, UpdateAdminCredentials };

@@ -1,7 +1,6 @@
-const mongoose = require("mongoose");
+import mongoose from 'mongoose';
 
-const OurVideoSchema = new mongoose.Schema(
-  {
+const OurVideoSchema = new mongoose.Schema({
     // User who uploaded/created the document
     uploadedBy: {
       type: mongoose.Schema.Types.ObjectId,
@@ -41,4 +40,4 @@ const OurVideoSchema = new mongoose.Schema(
   }
 );
 
-module.exports = mongoose.model("OurVideo", OurVideoSchema);
+export default mongoose.model('OurVideo', OurVideoSchema);
