@@ -1,4 +1,4 @@
-import dotenv from 'dotenv';
+import 'dotenv/config';
 import cors from 'cors';
 import express from 'express';
 import morgan from 'morgan';
@@ -6,8 +6,6 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import sendRes from './utils/sendRes.js';
 import connectDb from './config/db.js';
-
-dotenv.config();
 const app = express();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

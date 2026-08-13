@@ -26,6 +26,10 @@ const generateS3Key = (fileName, tag) => {
  * Upload file to S3
  */
 const uploadToS3 = async (file, key) => {
+  if (!BUCKET_NAME) {
+    throw new Error('AWS_S3_BUCKET_NAME environment variable is not set');
+  }
+
   const objectKey = key || file?.key;
   const fileBuffer = file?.buffer || file;
   const contentType = file?.mimetype || "application/octet-stream";
@@ -54,6 +58,14 @@ const uploadToS3 = async (file, key) => {
  * Generate signed URL
  */
 const generateSignedUrl = async (key) => {
+  if (!BUCKET_NAME) {
+    throw new Error('AWS_S3_BUCKET_NAME environment variable is not set');
+  }
+
+  if (!key) {
+    throw new Error('Key is required to generate signed URL');
+  }
+
   const command = new GetObjectCommand({
     Bucket: BUCKET_NAME,
     Key: key,

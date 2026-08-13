@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 const LegalDocumentSchema = new mongoose.Schema(
   {
     tag: { type: String, required: true, trim: true, lowercase: true, index: true },
+    title: { type: String, required: true, trim: true, lowercase: true, index: true },
     s3Id: { type: String, required: true, trim: true, unique: true },
     url: { type: String, trim: true, default: '' },
     visibility: { type: String, enum: ['public', 'private'], default: 'private', index: true },

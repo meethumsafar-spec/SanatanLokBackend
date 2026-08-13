@@ -1,11 +1,10 @@
 import express from 'express';
-import * as GalleryController from '../controllers/GalleryController.js';
+import { uploadImage, getGallery, getActiveGallery, getGalleryById, updateGallery, deleteGallery } from '../controllers/GalleryController.js';
 import authMiddleware from '../middleware/AdminAuth.js';
 import { imageUpload } from '../middleware/upload.js';
 
 const router = express.Router();
 
-const { uploadImage, getGallery, getActiveGallery, getGalleryById, updateGallery, deleteGallery } = GalleryController;
 
 // Create
 router.post("/", authMiddleware, imageUpload.single("image"), uploadImage);

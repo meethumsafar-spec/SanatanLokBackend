@@ -130,6 +130,17 @@ const getGallery = async (req, res) => {
                 createdAt: -1,
             })
             .lean();
+        console.log(gallery);
+        
+        if(!gallery){
+            return sendRes(
+                res,
+                200,
+                true,
+                "Gallery fetched successfully",
+                []
+            );
+        }
 
         const galleryWithUrls = await Promise.all(
             gallery.map(async (item) => {
