@@ -1,11 +1,5 @@
 import express from 'express';
-import * as CampaignController from '../controllers/CampaignController.js';
-import auth from '../middleware/AdminAuth.js';
-import { imageUpload } from '../middleware/upload.js';
-
-const router = express.Router();
-
-const {
+import {
     createCampaign,
     getCampaigns,
     getCampaignById,
@@ -15,7 +9,11 @@ const {
     toggleFeatured,
     addCampaignImages,
     deleteCampaignImage,
-} = CampaignController;
+} from '../controllers/CampaignController.js';
+import auth from '../middleware/AdminAuth.js';
+import { imageUpload } from '../middleware/upload.js';
+
+const router = express.Router();
 
 
 // Create

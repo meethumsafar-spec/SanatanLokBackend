@@ -496,8 +496,8 @@ const getCampaigns = async (req, res) => {
         // STATUS
         // ----------------------------------------------
 
-        if (status) {
-            filter.status = status;
+       if(status && status?.toLowerCase() !== "all") {
+            filter.status = String(status).toLowerCase();
         }
 
         // ----------------------------------------------

@@ -4,7 +4,7 @@ import { generateToken } from '../utils/jwt.js';
 import sendRes from '../utils/sendRes.js';
 import { validateEmail, generateTokenId, generateOtp } from '../utils/Helper.js';
 import TokenBlacklist from '../models/TokenBlacklist.js';
-import { sendOtpEmail } from '../services/mailService.js';
+import { sendContactUsEmail, sendOtpEmail } from '../services/mailService.js';
 
 // =====================================================
 // DEFAULT ROUTE
@@ -584,6 +584,92 @@ const Logout = async (req, res) => {
   }
 };
 
+const ContactUs = async (req, res) => {
+
+    try {
+
+        const {
+            name,
+            email,
+            phone,
+            subject,
+            message,
+        } = req.body;
+
+
+        // --------------------------------------
+        // Validation
+        // --------------------------------------
+
+        if (!name || !email || !subject || !message) {
+
+            return sendRes(
+                res,
+                400,
+                false,
+                "Name, email, subject and message are required."
+            );
+        }
+
+
+        // --------------------------------------
+        // Basic email validation
+        // --------------------------------------
+
+        const emailRegex =
+            /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+
+        if (!emailRegex.test(email)) {
+
+            return sendRes(
+                res,
+                400,
+                false,
+                "Please provide a valid email address."
+            );
+        }
+
+
+        // --------------------------------------
+        // Send emails
+        // --------------------------------------
+
+        await sendContactUsEmail({
+            name: name.trim(),
+            email: email.trim().toLowerCase(),
+            phone: phone?.trim() || "",
+            subject: subject.trim(),
+            message: message.trim(),
+        });
+
+
+        // --------------------------------------
+        // Response
+        // --------------------------------------
+
+        return sendRes(
+            res,
+            200,
+            true,
+            "Your message has been sent successfully. A confirmation email has been sent to you."
+        );
+
+    } catch (error) {
+
+        console.error(
+            "Contact Us Error:",
+            error
+        );
+
+        return sendRes(
+            res,
+            500,
+            false,
+            "Something went wrong while sending your message."
+        );
+    }
+};
 
 export {
   SignIn,
@@ -592,5 +678,6 @@ export {
   ReAuthOtp,
   DefaultController,
   GetProfile,
-  Logout
+  Logout,
+  ContactUs
 };
