@@ -1,0 +1,1 @@
+import{Jt as e,Kt as t,Wt as n,i as r}from"./index-CC92kIZs.js";var i=n(),a=({children:n,requiredRole:a})=>{let{isAuthenticated:o,user:s}=r(),c=e();return o?a&&s?.role!==a?(0,i.jsx)(t,{to:`/`,replace:!0}):n:(0,i.jsx)(t,{to:`/auth/sign-in`,replace:!0,state:{from:c}})};export{a as default};
