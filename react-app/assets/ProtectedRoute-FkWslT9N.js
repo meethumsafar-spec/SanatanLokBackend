@@ -1,0 +1,1 @@
+import{Ht as e,Kt as t,Wt as n,i as r}from"./index-DGqwp_JS.js";var i=e(),a=({children:e,requiredRole:a})=>{let{isAuthenticated:o,user:s}=r(),c=t();return o?a&&s?.role!==a?(0,i.jsx)(n,{to:`/`,replace:!0}):e:(0,i.jsx)(n,{to:`/auth/sign-in`,replace:!0,state:{from:c}})};export{a as default};
