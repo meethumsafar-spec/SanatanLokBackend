@@ -63,6 +63,16 @@ const SignUp = async (req, res) => {
             );
         }
 
+        const adminExist = await User.findOne({ accountType:"admin" });
+        if(adminExist){
+            return sendRes(
+                res,
+                409,
+                false,
+                "admin already exists."
+            );
+        }
+
         // Check existing user
         const existingUser = await User.findOne({
             email: email.toLowerCase().trim(),
