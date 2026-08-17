@@ -1084,6 +1084,311 @@ Sanatanlok Kalyan Foundation
 };
 
 
+const forgotPasswordEmailTemplate = ({
+  name = "User",
+  resetUrl,
+  expiresIn = "15 minutes",
+}) => {
+  return `
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Reset Your Password</title>
+</head>
+
+<body style="
+  margin:0;
+  padding:0;
+  background:#f4f6f8;
+  font-family:Arial,Helvetica,sans-serif;
+">
+
+<table
+  width="100%"
+  cellpadding="0"
+  cellspacing="0"
+  style="padding:40px 15px;"
+>
+
+<tr>
+<td align="center">
+
+<table
+  width="600"
+  cellpadding="0"
+  cellspacing="0"
+  style="
+    max-width:600px;
+    width:100%;
+    background:#ffffff;
+    border-radius:12px;
+    overflow:hidden;
+    box-shadow:0 4px 20px rgba(0,0,0,0.08);
+  "
+>
+
+<!-- Header -->
+
+<tr>
+
+<td style="
+  background:#0c4b2f;
+  padding:30px;
+  text-align:center;
+">
+
+<h1 style="
+  margin:0;
+  color:#ffffff;
+  font-size:28px;
+">
+  Sanatanlok
+</h1>
+
+<p style="
+  margin:8px 0 0;
+  color:#dceee5;
+  font-size:14px;
+">
+  Kalyan Foundation
+</p>
+
+</td>
+
+</tr>
+
+
+<!-- Content -->
+
+<tr>
+
+<td style="padding:40px 35px;">
+
+<h2 style="
+  margin:0 0 20px;
+  color:#222222;
+  font-size:24px;
+">
+  Reset Your Password
+</h2>
+
+
+<p style="
+  color:#555555;
+  font-size:16px;
+  line-height:1.6;
+">
+  Hello <strong>${name}</strong>,
+</p>
+
+
+<p style="
+  color:#555555;
+  font-size:16px;
+  line-height:1.6;
+">
+
+We received a request to reset the password
+for your Sanatanlok Kalyan Foundation account.
+
+</p>
+
+
+<!-- Button -->
+
+<table
+  width="100%"
+  cellpadding="0"
+  cellspacing="0"
+  style="margin:30px 0;"
+>
+
+<tr>
+
+<td align="center">
+
+<a
+  href="${resetUrl}"
+  target="_blank"
+  style="
+    display:inline-block;
+    background:#f26c0c;
+    color:#ffffff;
+    text-decoration:none;
+    padding:15px 30px;
+    border-radius:8px;
+    font-size:16px;
+    font-weight:bold;
+  "
+>
+  Reset Password
+</a>
+
+</td>
+
+</tr>
+
+</table>
+
+
+<!-- Expiry -->
+
+<div style="
+  margin:25px 0;
+  padding:18px;
+  background:#fff4e8;
+  border-left:4px solid #f26c0c;
+  border-radius:6px;
+">
+
+<p style="
+  margin:0;
+  color:#555555;
+  font-size:14px;
+  line-height:1.6;
+">
+
+This password reset link will expire in
+<strong>${expiresIn}</strong>.
+
+</p>
+
+</div>
+
+
+<p style="
+  color:#777777;
+  font-size:14px;
+  line-height:1.6;
+">
+
+If you did not request a password reset,
+you can safely ignore this email.
+
+</p>
+
+
+<p style="
+  color:#777777;
+  font-size:14px;
+  line-height:1.6;
+">
+
+For your security, never share this link with anyone.
+
+</p>
+
+
+<p style="
+  color:#222222;
+  font-weight:bold;
+">
+
+Sanatanlok Kalyan Foundation
+
+</p>
+
+</td>
+
+</tr>
+
+
+<!-- Footer -->
+
+<tr>
+
+<td style="
+  background:#f7f7f7;
+  padding:25px;
+  text-align:center;
+">
+
+<p style="
+  margin:0;
+  color:#777777;
+  font-size:13px;
+">
+
+© ${new Date().getFullYear()}
+Sanatanlok Kalyan Foundation
+
+</p>
+
+<p style="
+  margin:8px 0 0;
+  color:#999999;
+  font-size:12px;
+">
+
+This is an automated email.
+Please do not reply.
+
+</p>
+
+</td>
+
+</tr>
+
+</table>
+
+</td>
+</tr>
+
+</table>
+
+</body>
+</html>
+`;
+};
+
+const sendForgotPasswordEmail = async ({
+  to,
+  name,
+  resetUrl,
+  expiresIn = "15 minutes",
+}) => {
+
+  const html = forgotPasswordEmailTemplate({
+    name,
+    resetUrl,
+    expiresIn,
+  });
+
+  return await sendMail({
+    to,
+
+    subject:
+      "Reset Your Password - Sanatanlok Kalyan Foundation",
+
+    html,
+
+    text: `
+Hello ${name || "User"},
+
+We received a request to reset your password.
+
+Reset your password using the link below:
+
+${resetUrl}
+
+This link will expire in ${expiresIn}.
+
+If you did not request this password reset,
+you can safely ignore this email.
+
+Sanatanlok Kalyan Foundation
+    `,
+  });
+};
+
 // ==========================================
 // EXPORT
 // ==========================================
@@ -1094,4 +1399,5 @@ export {
     sendWelcomeEmail, 
     verifyMailConnection,
     sendContactUsEmail,
+    sendForgotPasswordEmail
 };

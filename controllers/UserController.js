@@ -4,7 +4,7 @@ import { generateToken } from '../utils/jwt.js';
 import sendRes from '../utils/sendRes.js';
 import { validateEmail, generateTokenId, generateOtp } from '../utils/Helper.js';
 import TokenBlacklist from '../models/TokenBlacklist.js';
-import { sendContactUsEmail, sendOtpEmail } from '../services/mailService.js';
+import { sendContactUsEmail, sendForgotPasswordEmail, sendOtpEmail } from '../services/mailService.js';
 
 // =====================================================
 // DEFAULT ROUTE
@@ -474,6 +474,221 @@ const ReAuthOtp = async (req, res) => {
 };
 
 // =====================================================
+// FORGOT PASSWORD
+// =====================================================
+const ForgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    // ------------------------------------------
+    // Validate email
+    // ------------------------------------------
+
+    if (!email) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "Email is required."
+      );
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+
+    if (!validateEmail(normalizedEmail)) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "Invalid email account."
+      );
+    }
+
+    // ------------------------------------------
+    // Find user
+    // ------------------------------------------
+
+    const user = await User.findOne({
+      email: normalizedEmail,
+      accountType: "user",
+    });
+
+    if (!user) {
+      return sendRes(
+        res,
+        404,
+        false,
+        "Invalid email account."
+      );
+    }
+
+    // ------------------------------------------
+    // Generate reset token
+    // ------------------------------------------
+
+    const token = generateToken(
+      {
+        id: user._id.toString(),
+        role: user.accountType,
+        email: user.email,
+        purpose: "password-reset",
+      },
+      "15m"
+    );
+
+    // ------------------------------------------
+    // Reset URL
+    // ------------------------------------------
+
+    const resetUrl =
+      `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
+
+    // ------------------------------------------
+    // Send email
+    // ------------------------------------------
+    setImmediate(async()=>{
+      await sendForgotPasswordEmail({
+        to: user.email,
+        name: `${user.firstName || ""} ${user.lastName || ""}`.trim(),
+        resetUrl,
+        expiresIn: "15 minutes",
+      });
+    },0);
+      
+    return sendRes(
+      res,
+      200,
+      true,
+      "Forgot password link sent to your registered email."
+    );
+
+  } catch (error) {
+
+    console.error("Forgot Password Error:", error);
+
+    return sendRes(
+      res,
+      500,
+      false,
+      "Something went wrong. Please try again later."
+    );
+  }
+};
+
+// =====================================================
+// RESET PASSWORD
+// =====================================================
+const ResetPassword = async (req, res) => {
+  try {
+
+    const { password, confirmPassword } = req.body;
+
+    // ------------------------------------------
+    // Validate password
+    // ------------------------------------------
+
+    if (!password || !confirmPassword) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "Password and confirm password are required."
+      );
+    }
+
+    // ------------------------------------------
+    // Check password match
+    // ------------------------------------------
+
+    if (password !== confirmPassword) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "Password and confirm password do not match."
+      );
+    }
+
+    // ------------------------------------------
+    // Password length
+    // ------------------------------------------
+
+    if (password.length < 8) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "Password must be at least 8 characters long."
+      );
+    }
+
+    // ------------------------------------------
+    // Get user from middleware
+    // ------------------------------------------
+
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return sendRes(
+        res,
+        401,
+        false,
+        "Invalid password reset session."
+      );
+    }
+
+    // ------------------------------------------
+    // Find user
+    // ------------------------------------------
+
+    const user = await User.findOne({
+      _id: userId,
+      accountType: "user",
+    });
+
+    if (!user) {
+      return sendRes(
+        res,
+        404,
+        false,
+        "User account not found."
+      );
+    }
+
+    // ------------------------------------------
+    // Hash password
+    // ------------------------------------------
+
+    const hashedPassword = await bcrypt.hash(
+      password,
+      12
+    );
+
+    user.password = hashedPassword;
+
+    await user.save();
+
+    return sendRes(
+      res,
+      200,
+      true,
+      "Password reset successfully. Please login with your new password."
+    );
+
+  } catch (error) {
+
+    console.error("Reset Password Error:", error);
+
+    return sendRes(
+      res,
+      500,
+      false,
+      "Something went wrong. Please try again later."
+    );
+  }
+};
+
+// =====================================================
 // GET PROFILE
 // =====================================================
 const GetProfile = async (req, res) => {
@@ -531,7 +746,6 @@ const GetProfile = async (req, res) => {
     );
   }
 };
-
 
 // =====================================================
 // LOGOUT
@@ -679,5 +893,7 @@ export {
   DefaultController,
   GetProfile,
   Logout,
-  ContactUs
+  ContactUs,
+  ForgotPassword,
+  ResetPassword
 };

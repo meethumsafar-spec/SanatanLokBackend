@@ -1,6 +1,7 @@
 import express from 'express';
-import { DefaultController, SignUp, SignIn, AuthVerify, ReAuthOtp, GetProfile, Logout, ContactUs } from '../controllers/UserController.js';
+import { DefaultController, SignUp, SignIn, AuthVerify, ReAuthOtp, GetProfile, Logout, ContactUs, ForgotPassword, ResetPassword } from '../controllers/UserController.js';
 import UserAuth from '../middleware/Auth.js';
+import PasswordResetAuth from '../middleware/PasswordResetAuth.js';
 
 const router = express.Router();
 
@@ -13,5 +14,19 @@ router.post('/verify', UserAuth, AuthVerify);
 router.put('/re-auth', UserAuth, ReAuthOtp);
 router.get('/profile', UserAuth, GetProfile);
 router.post('/sign-out', UserAuth, Logout);
+
+// Forgot password
+router.post(
+  "/forgot-password",
+  ForgotPassword
+);
+
+
+// Reset password
+router.post(
+  "/reset-password",
+  PasswordResetAuth,
+  ResetPassword
+);
 
 export default router;
