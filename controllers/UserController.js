@@ -541,7 +541,7 @@ const ForgotPassword = async (req, res) => {
     // ------------------------------------------
 
     const resetUrl =
-      `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
+      `${process.env.FRONTEND_URL }/auth/reset-password?token=${token}`;
 
     // ------------------------------------------
     // Send email
