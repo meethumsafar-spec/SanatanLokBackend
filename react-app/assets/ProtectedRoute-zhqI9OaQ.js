@@ -1,0 +1,1 @@
+import{Yt as e,Zt as t,i as n,qt as r}from"./index-84z8VaTC.js";var i=r(),a=({children:r,requiredRole:a})=>{let{isAuthenticated:o,user:s}=n(),c=t();return o?a&&s?.role!==a?(0,i.jsx)(e,{to:`/`,replace:!0}):r:(0,i.jsx)(e,{to:`/auth/sign-in`,replace:!0,state:{from:c}})};export{a as default};
