@@ -1,5 +1,5 @@
 import express from 'express';
-import { DefaultController, SignUp, SignIn, AuthVerify, ReAuthOtp, GetProfile, Logout, ContactUs, ForgotPassword, ResetPassword } from '../controllers/UserController.js';
+import { DefaultController, SignUp, SignIn, AuthVerify, ReAuthOtp, GetProfile, Logout, ContactUs, ForgotPassword, ResetPassword, GetDonationInfo } from '../controllers/UserController.js';
 import UserAuth from '../middleware/Auth.js';
 import PasswordResetAuth from '../middleware/PasswordResetAuth.js';
 
@@ -10,6 +10,7 @@ router.get('/', DefaultController);
 router.post('/sign-up', SignUp);
 router.post('/sign-in', SignIn);
 router.post('/contact-us', ContactUs);
+router.post('/donation-request', GetDonationInfo);
 router.post('/verify', UserAuth, AuthVerify);
 router.put('/re-auth', UserAuth, ReAuthOtp);
 router.get('/profile', UserAuth, GetProfile);

@@ -4,7 +4,7 @@ import { generateToken } from '../utils/jwt.js';
 import sendRes from '../utils/sendRes.js';
 import { validateEmail, generateTokenId, generateOtp } from '../utils/Helper.js';
 import TokenBlacklist from '../models/TokenBlacklist.js';
-import { sendContactUsEmail, sendForgotPasswordEmail, sendOtpEmail } from '../services/mailService.js';
+import { sendContactUsEmail, sendDonationRequestEmail, sendForgotPasswordEmail, sendOtpEmail } from '../services/mailService.js';
 
 // =====================================================
 // DEFAULT ROUTE
@@ -885,6 +885,40 @@ const ContactUs = async (req, res) => {
     }
 };
 
+const GetDonationInfo = async (req, res) => {
+  try {
+    const {name, email, phone, frequency, address1, address2, zip, pan, isCompanyDonation, companyName, comment, amount} = req.body;
+    if(!name || !email || !phone || !frequency || !address1 || !zip || !amount){
+      return sendRes(res, 400, false, "All fields are required");
+    }
+
+    await sendDonationRequestEmail({
+      name,
+      email,
+      phone,
+      frequency,
+      address1,
+      address2,
+      zip,
+      pan,
+      isCompanyDonation,
+      companyName,
+      comment,
+      amount
+    })
+
+    return sendRes(res, 200, true, "Donation request sent successfully");
+    
+  } catch (error) {
+    sendRes(
+      res,
+      500,
+      false,
+      "Something went wrong while fetching donation info."
+    );
+  }
+};
+
 export {
   SignIn,
   SignUp,
@@ -895,5 +929,6 @@ export {
   Logout,
   ContactUs,
   ForgotPassword,
-  ResetPassword
+  ResetPassword,
+  GetDonationInfo
 };

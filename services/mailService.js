@@ -1389,6 +1389,592 @@ Sanatanlok Kalyan Foundation
   });
 };
 
+const donationRequestAdminEmailTemplate = ({
+    name,
+    email,
+    phone,
+    frequency,
+    address1,
+    address2,
+    zip,
+    pan,
+    isCompanyDonation,
+    companyName,
+    comment,
+    amount,
+}) => {
+    return `
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    />
+
+    <meta
+        http-equiv="X-UA-Compatible"
+        content="IE=edge"
+    />
+
+    <title>New Donation Request</title>
+</head>
+
+<body style="
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    background-color: #f4f7f5;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #333333;
+">
+
+    <table
+        width="100%"
+        cellpadding="0"
+        cellspacing="0"
+        border="0"
+        role="presentation"
+        style="
+            width: 100%;
+            background-color: #f4f7f5;
+            padding: 30px 15px;
+        "
+    >
+
+        <tr>
+            <td align="center">
+
+                <table
+                    width="650"
+                    cellpadding="0"
+                    cellspacing="0"
+                    border="0"
+                    role="presentation"
+                    style="
+                        width: 100%;
+                        max-width: 650px;
+                        background-color: #ffffff;
+                        border-radius: 12px;
+                        overflow: hidden;
+                        border: 1px solid #e5e7eb;
+                    "
+                >
+
+                    <!-- HEADER -->
+
+                    <tr>
+                        <td
+                            align="center"
+                            style="
+                                background-color: #07552f;
+                                padding: 30px 20px;
+                            "
+                        >
+
+                            <h1 style="
+                                margin: 0;
+                                color: #ffffff;
+                                font-size: 25px;
+                                line-height: 34px;
+                                font-weight: 700;
+                            ">
+                                New Donation Request
+                            </h1>
+
+                            <p style="
+                                margin: 8px 0 0;
+                                color: #dca824;
+                                font-size: 14px;
+                                line-height: 22px;
+                                font-weight: 600;
+                            ">
+                                Sanatanlok Kalyan Foundation
+                            </p>
+
+                        </td>
+                    </tr>
+
+
+                    <!-- ACTION REQUIRED -->
+
+                    <tr>
+                        <td
+                            style="
+                                padding: 20px 25px;
+                                background-color: #fff8e6;
+                                border-bottom: 1px solid #f0e1b8;
+                            "
+                        >
+
+                            <h3 style="
+                                margin: 0 0 8px;
+                                color: #07552f;
+                                font-size: 16px;
+                            ">
+                                Action Required
+                            </h3>
+
+                            <p style="
+                                margin: 0;
+                                color: #555555;
+                                font-size: 13px;
+                                line-height: 21px;
+                            ">
+                                A new donation request has been submitted
+                                through the website. Please contact the donor
+                                as soon as possible to assist them with
+                                completing the donation process.
+                            </p>
+
+                        </td>
+                    </tr>
+
+
+                    <!-- DONATION AMOUNT -->
+
+                    <tr>
+                        <td
+                            align="center"
+                            style="
+                                padding: 30px 20px;
+                                background-color: #fafcfb;
+                                border-bottom: 1px solid #eeeeee;
+                            "
+                        >
+
+                            <p style="
+                                margin: 0;
+                                color: #777777;
+                                font-size: 13px;
+                            ">
+                                Donation Amount
+                            </p>
+
+                            <h2 style="
+                                margin: 8px 0;
+                                color: #07552f;
+                                font-size: 36px;
+                                line-height: 42px;
+                            ">
+                                ₹${amount}
+                            </h2>
+
+                            <p style="
+                                margin: 0;
+                                color: #555555;
+                                font-size: 13px;
+                            ">
+                                ${
+                                    frequency === "one-time"
+                                        ? "One-Time Donation"
+                                        : "Monthly Donation"
+                                }
+                            </p>
+
+                        </td>
+                    </tr>
+
+
+                    <!-- MAIN CONTENT -->
+
+                    <tr>
+                        <td style="
+                            padding: 30px 25px;
+                        ">
+
+                            <!-- DONOR INFORMATION -->
+
+                            <h2 style="
+                                margin: 0 0 18px;
+                                color: #07552f;
+                                font-size: 18px;
+                                line-height: 25px;
+                            ">
+                                Donor Information
+                            </h2>
+
+
+                            <table
+                                width="100%"
+                                cellpadding="0"
+                                cellspacing="0"
+                                border="0"
+                                role="presentation"
+                                style="
+                                    border: 1px solid #e5e7eb;
+                                "
+                            >
+
+                                <!-- NAME -->
+
+                                <tr>
+
+                                    <td style="
+                                        width: 35%;
+                                        padding: 13px 15px;
+                                        background-color: #f8faf9;
+                                        border-bottom: 1px solid #eeeeee;
+                                        color: #666666;
+                                        font-size: 13px;
+                                        font-weight: 600;
+                                    ">
+                                        Name
+                                    </td>
+
+                                    <td style="
+                                        padding: 13px 15px;
+                                        border-bottom: 1px solid #eeeeee;
+                                        color: #333333;
+                                        font-size: 13px;
+                                        font-weight: 600;
+                                    ">
+                                        ${name}
+                                    </td>
+
+                                </tr>
+
+
+                                <!-- EMAIL -->
+
+                                <tr>
+
+                                    <td style="
+                                        padding: 13px 15px;
+                                        background-color: #f8faf9;
+                                        border-bottom: 1px solid #eeeeee;
+                                        color: #666666;
+                                        font-size: 13px;
+                                        font-weight: 600;
+                                    ">
+                                        Email
+                                    </td>
+
+                                    <td style="
+                                        padding: 13px 15px;
+                                        border-bottom: 1px solid #eeeeee;
+                                        color: #333333;
+                                        font-size: 13px;
+                                    ">
+                                        ${email}
+                                    </td>
+
+                                </tr>
+
+
+                                <!-- PHONE -->
+
+                                <tr>
+
+                                    <td style="
+                                        padding: 13px 15px;
+                                        background-color: #f8faf9;
+                                        border-bottom: 1px solid #eeeeee;
+                                        color: #666666;
+                                        font-size: 13px;
+                                        font-weight: 600;
+                                    ">
+                                        Phone
+                                    </td>
+
+                                    <td style="
+                                        padding: 13px 15px;
+                                        border-bottom: 1px solid #eeeeee;
+                                        color: #333333;
+                                        font-size: 13px;
+                                    ">
+                                        ${phone || "Not provided"}
+                                    </td>
+
+                                </tr>
+
+
+                                <!-- DONOR TYPE -->
+
+                                <tr>
+
+                                    <td style="
+                                        padding: 13px 15px;
+                                        background-color: #f8faf9;
+                                        border-bottom: 1px solid #eeeeee;
+                                        color: #666666;
+                                        font-size: 13px;
+                                        font-weight: 600;
+                                    ">
+                                        Donor Type
+                                    </td>
+
+                                    <td style="
+                                        padding: 13px 15px;
+                                        border-bottom: 1px solid #eeeeee;
+                                        color: #333333;
+                                        font-size: 13px;
+                                    ">
+                                        ${
+                                            isCompanyDonation
+                                                ? "Company Donation"
+                                                : "Individual Donation"
+                                        }
+                                    </td>
+
+                                </tr>
+
+
+                                <!-- COMPANY -->
+
+                                ${
+                                    isCompanyDonation
+                                        ? `
+                                <tr>
+
+                                    <td style="
+                                        padding: 13px 15px;
+                                        background-color: #f8faf9;
+                                        border-bottom: 1px solid #eeeeee;
+                                        color: #666666;
+                                        font-size: 13px;
+                                        font-weight: 600;
+                                    ">
+                                        Company Name
+                                    </td>
+
+                                    <td style="
+                                        padding: 13px 15px;
+                                        border-bottom: 1px solid #eeeeee;
+                                        color: #333333;
+                                        font-size: 13px;
+                                    ">
+                                        ${companyName || "Not provided"}
+                                    </td>
+
+                                </tr>
+                                `
+                                        : ""
+                                }
+
+
+                                <!-- PAN -->
+
+                                <tr>
+
+                                    <td style="
+                                        padding: 13px 15px;
+                                        background-color: #f8faf9;
+                                        color: #666666;
+                                        font-size: 13px;
+                                        font-weight: 600;
+                                    ">
+                                        PAN
+                                    </td>
+
+                                    <td style="
+                                        padding: 13px 15px;
+                                        color: #333333;
+                                        font-size: 13px;
+                                        font-weight: 600;
+                                    ">
+                                        ${pan || "Not provided"}
+                                    </td>
+
+                                </tr>
+
+                            </table>
+
+
+                            <!-- ADDRESS -->
+
+                            <h2 style="
+                                margin: 30px 0 15px;
+                                color: #07552f;
+                                font-size: 18px;
+                            ">
+                                Address Details
+                            </h2>
+
+                            <div style="
+                                padding: 15px;
+                                background-color: #f8faf9;
+                                border: 1px solid #e5e7eb;
+                                border-radius: 6px;
+                                color: #444444;
+                                font-size: 13px;
+                                line-height: 22px;
+                            ">
+
+                                ${address1 || "Not provided"}
+
+                                ${
+                                    address2
+                                        ? `<br>${address2}`
+                                        : ""
+                                }
+
+                                ${
+                                    zip
+                                        ? `<br><strong>PIN Code:</strong> ${zip}`
+                                        : ""
+                                }
+
+                            </div>
+
+
+                            <!-- COMMENT -->
+
+                            <h2 style="
+                                margin: 30px 0 15px;
+                                color: #07552f;
+                                font-size: 18px;
+                            ">
+                                Donor Message
+                            </h2>
+
+                            <div style="
+                                padding: 15px;
+                                background-color: #fffaf0;
+                                border-left: 4px solid #dca824;
+                                border-radius: 6px;
+                                color: #555555;
+                                font-size: 13px;
+                                line-height: 22px;
+                            ">
+                                ${comment || "No additional message provided."}
+                            </div>
+
+
+                            <!-- CONTACT DONOR -->
+
+                            <div style="
+                                margin-top: 30px;
+                                padding: 20px;
+                                background-color: #07552f;
+                                border-radius: 8px;
+                            ">
+
+                                <h3 style="
+                                    margin: 0 0 8px;
+                                    color: #ffffff;
+                                    font-size: 16px;
+                                ">
+                                    Contact the Donor
+                                </h3>
+
+                                <p style="
+                                    margin: 0;
+                                    color: #e8f3ed;
+                                    font-size: 13px;
+                                    line-height: 21px;
+                                ">
+                                    Please contact
+                                    <strong style="color: #ffffff;">
+                                        ${name}
+                                    </strong>
+                                    as soon as possible using the contact
+                                    details provided above to complete the
+                                    donation process.
+                                </p>
+
+                            </div>
+
+                        </td>
+                    </tr>
+
+
+                    <!-- FOOTER -->
+
+                    <tr>
+
+                        <td
+                            align="center"
+                            style="
+                                padding: 22px 20px;
+                                background-color: #f8faf9;
+                                border-top: 1px solid #eeeeee;
+                            "
+                        >
+
+                            <p style="
+                                margin: 0;
+                                color: #07552f;
+                                font-size: 14px;
+                                font-weight: 700;
+                            ">
+                                Sanatanlok Kalyan Foundation
+                            </p>
+
+                            <p style="
+                                margin: 7px 0 0;
+                                color: #888888;
+                                font-size: 11px;
+                                line-height: 18px;
+                            ">
+                                New donation request received from the
+                                foundation website.
+                            </p>
+
+                        </td>
+
+                    </tr>
+
+                </table>
+
+            </td>
+        </tr>
+
+    </table>
+
+</body>
+
+</html>
+    `;
+};
+
+
+const sendDonationRequestEmail = async ({
+    name,
+    email,
+    phone,
+    frequency,
+    address1,
+    address2,
+    zip,
+    pan,
+    isCompanyDonation,
+    companyName,
+    comment,
+    amount,
+}) => {
+
+    const adminHtml = donationRequestAdminEmailTemplate({
+        name,
+        email,
+        phone,
+        frequency,
+        address1,
+        address2,
+        zip,
+        pan,
+        isCompanyDonation,
+        companyName,
+        comment,
+        amount,
+    });
+
+    await sendMail({
+        to: process.env.ADMIN_EMAIL,
+        subject: `New Donation Request: ₹${amount}`,
+        html: adminHtml,
+    });
+
+    return {
+        success: true,
+    };
+};
+
+
+
 // ==========================================
 // EXPORT
 // ==========================================
@@ -1399,5 +1985,6 @@ export {
     sendWelcomeEmail, 
     verifyMailConnection,
     sendContactUsEmail,
-    sendForgotPasswordEmail
+    sendForgotPasswordEmail,
+    sendDonationRequestEmail
 };
