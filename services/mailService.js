@@ -1390,6 +1390,7 @@ Sanatanlok Kalyan Foundation
 };
 
 const donationRequestAdminEmailTemplate = ({
+    tnxId,
     name,
     email,
     phone,
@@ -1534,46 +1535,124 @@ const donationRequestAdminEmailTemplate = ({
                     </tr>
 
 
-                    <!-- DONATION AMOUNT -->
+                    <!-- DONATION SUMMARY -->
 
                     <tr>
                         <td
-                            align="center"
                             style="
-                                padding: 30px 20px;
+                                padding: 25px 20px;
                                 background-color: #fafcfb;
                                 border-bottom: 1px solid #eeeeee;
                             "
                         >
 
-                            <p style="
-                                margin: 0;
-                                color: #777777;
-                                font-size: 13px;
-                            ">
-                                Donation Amount
-                            </p>
+                            <table
+                                width="100%"
+                                cellpadding="0"
+                                cellspacing="0"
+                                border="0"
+                                role="presentation"
+                            >
 
-                            <h2 style="
-                                margin: 8px 0;
-                                color: #07552f;
-                                font-size: 36px;
-                                line-height: 42px;
-                            ">
-                                ₹${amount}
-                            </h2>
+                                <tr>
 
-                            <p style="
-                                margin: 0;
-                                color: #555555;
-                                font-size: 13px;
-                            ">
-                                ${
-                                    frequency === "one-time"
-                                        ? "One-Time Donation"
-                                        : "Monthly Donation"
-                                }
-                            </p>
+                                    <!-- AMOUNT -->
+
+                                    <td
+                                        width="50%"
+                                        align="center"
+                                        style="
+                                            padding: 10px;
+                                            border-right: 1px solid #e5e7eb;
+                                        "
+                                    >
+
+                                        <p style="
+                                            margin: 0;
+                                            color: #777777;
+                                            font-size: 12px;
+                                        ">
+                                            Donation Amount
+                                        </p>
+
+                                        <h2 style="
+                                            margin: 7px 0;
+                                            color: #07552f;
+                                            font-size: 32px;
+                                            line-height: 38px;
+                                        ">
+                                            ₹${amount}
+                                        </h2>
+
+                                        <p style="
+                                            margin: 0;
+                                            color: #555555;
+                                            font-size: 12px;
+                                        ">
+                                            ${
+                                                frequency === "one-time"
+                                                    ? "One-Time Donation"
+                                                    : "Monthly Donation"
+                                            }
+                                        </p>
+
+                                    </td>
+
+
+                                    <!-- TRANSACTION ID -->
+
+                                    <td
+                                        width="50%"
+                                        align="center"
+                                        style="
+                                            padding: 10px;
+                                        "
+                                    >
+
+                                        <p style="
+                                            margin: 0;
+                                            color: #777777;
+                                            font-size: 12px;
+                                        ">
+                                            Transaction ID
+                                        </p>
+
+                                        <div style="
+                                            margin-top: 10px;
+                                            padding: 12px 10px;
+                                            background-color: #eaf5ef;
+                                            border: 1px solid #cce5d7;
+                                            border-radius: 8px;
+                                        ">
+
+                                            <p style="
+                                                margin: 0;
+                                                color: #07552f;
+                                                font-size: 16px;
+                                                line-height: 22px;
+                                                font-weight: 700;
+                                                letter-spacing: 1px;
+                                                word-break: break-all;
+                                            ">
+                                                ${tnxId}
+                                            </p>
+
+                                        </div>
+
+                                        <p style="
+                                            margin: 7px 0 0;
+                                            color: #888888;
+                                            font-size: 10px;
+                                        ">
+                                            Keep this reference for payment
+                                            tracking.
+                                        </p>
+
+                                    </td>
+
+                                </tr>
+
+                            </table>
 
                         </td>
                     </tr>
@@ -1608,6 +1687,36 @@ const donationRequestAdminEmailTemplate = ({
                                     border: 1px solid #e5e7eb;
                                 "
                             >
+
+                                <!-- TRANSACTION ID -->
+
+                                <tr>
+
+                                    <td style="
+                                        width: 35%;
+                                        padding: 13px 15px;
+                                        background-color: #f8faf9;
+                                        border-bottom: 1px solid #eeeeee;
+                                        color: #666666;
+                                        font-size: 13px;
+                                        font-weight: 600;
+                                    ">
+                                        Transaction ID
+                                    </td>
+
+                                    <td style="
+                                        padding: 13px 15px;
+                                        border-bottom: 1px solid #eeeeee;
+                                        color: #07552f;
+                                        font-size: 13px;
+                                        font-weight: 700;
+                                        letter-spacing: 0.5px;
+                                    ">
+                                        ${tnxId}
+                                    </td>
+
+                                </tr>
+
 
                                 <!-- NAME -->
 
@@ -1874,6 +1983,7 @@ const donationRequestAdminEmailTemplate = ({
                                     as soon as possible using the contact
                                     details provided above to complete the
                                     donation process.
+
                                 </p>
 
                             </div>
@@ -1910,6 +2020,18 @@ const donationRequestAdminEmailTemplate = ({
                                 font-size: 11px;
                                 line-height: 18px;
                             ">
+                                Donation Reference:
+                                <strong>
+                                    ${tnxId}
+                                </strong>
+                            </p>
+
+                            <p style="
+                                margin: 5px 0 0;
+                                color: #888888;
+                                font-size: 11px;
+                                line-height: 18px;
+                            ">
                                 New donation request received from the
                                 foundation website.
                             </p>
@@ -1933,6 +2055,7 @@ const donationRequestAdminEmailTemplate = ({
 
 
 const sendDonationRequestEmail = async ({
+    tnxId,
     name,
     email,
     phone,
@@ -1948,6 +2071,7 @@ const sendDonationRequestEmail = async ({
 }) => {
 
     const adminHtml = donationRequestAdminEmailTemplate({
+        tnxId,
         name,
         email,
         phone,

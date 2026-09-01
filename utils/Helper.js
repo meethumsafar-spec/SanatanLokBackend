@@ -30,4 +30,20 @@ const generateOtp = (expiresInMinutes = 10) => {
   };
 };
 
-export {validateEmail, generateTokenId, generateOtp};
+const generateTransactionId = () => {
+    return `TNX-${Math.floor(100000 + Math.random() * 900000)}`;
+};
+
+const generateUpiUrl = (UPI_ID, amount, transactionId) => {
+    return (
+        `upi://pay?` +
+        `pa=${encodeURIComponent(UPI_ID)}` +
+        `&pn=${encodeURIComponent("SanatanLok Kalyan Foundation")}` +
+        `&am=${amount}` +
+        `&cu=INR` +
+        `&tn=${encodeURIComponent(transactionId)}` +
+        `&tr=${encodeURIComponent(transactionId)}`
+    );
+};
+
+export {validateEmail, generateTokenId, generateOtp, generateTransactionId, generateUpiUrl};

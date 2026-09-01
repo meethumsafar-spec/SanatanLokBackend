@@ -2,9 +2,10 @@ import User from '../models/User.js';
 import bcrypt from 'bcrypt';
 import { generateToken } from '../utils/jwt.js';
 import sendRes from '../utils/sendRes.js';
-import { validateEmail, generateTokenId, generateOtp } from '../utils/Helper.js';
+import { validateEmail, generateTokenId, generateOtp, generateTransactionId, generateUpiUrl } from '../utils/Helper.js';
 import TokenBlacklist from '../models/TokenBlacklist.js';
 import { sendContactUsEmail, sendDonationRequestEmail, sendForgotPasswordEmail, sendOtpEmail } from '../services/mailService.js';
+import { generateQrBuffer } from '../utils/generateQr.js';
 
 // =====================================================
 // DEFAULT ROUTE
@@ -892,7 +893,15 @@ const GetDonationInfo = async (req, res) => {
       return sendRes(res, 400, false, "All fields are required");
     }
 
+    const tnxId = generateTransactionId();
+    const UPI_ID = process.env.UPI_ID || "nitesh.n@ptyes";
+    const upiUrl = generateUpiUrl(UPI_ID, amount, tnxId);
+    console.log("UPI ID:", UPI_ID);
+    console.log("UPI URL:", upiUrl);
+    const qrBuffer = await generateQrBuffer(upiUrl);
+
     await sendDonationRequestEmail({
+      tnxId,
       name,
       email,
       phone,
@@ -907,7 +916,11 @@ const GetDonationInfo = async (req, res) => {
       amount
     })
 
-    return sendRes(res, 200, true, "Donation request sent successfully");
+    return sendRes(res, 200, true, "Donation request sent successfully", {
+      qr: `data:image/png;base64,${qrBuffer.toString("base64")}`,
+      transactionId: tnxId,
+      amount,
+    });
     
   } catch (error) {
     sendRes(
