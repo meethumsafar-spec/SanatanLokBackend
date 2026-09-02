@@ -1,1 +1,0 @@
-import{$t as e,a as t,rn as n,tn as r}from"./index-DLJpqsWB.js";var i=e(),a=({children:e,requiredRole:a})=>{let{isAuthenticated:o,user:s}=t(),c=n();return o?a&&s?.role!==a?(0,i.jsx)(r,{to:`/`,replace:!0}):e:(0,i.jsx)(r,{to:`/auth/sign-in`,replace:!0,state:{from:c}})};export{a as default};
