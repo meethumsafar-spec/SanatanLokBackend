@@ -1,0 +1,52 @@
+
+name: Deploy SanatanLok Backend
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    name: Deploy to EC2
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy SanatanLok Backend
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: 22
+
+          script: |
+            set -e
+
+            echo "======================================"
+            echo "Starting SanatanLok deployment"
+            echo "======================================"
+
+            cd /home/ubuntu/sanatanlok-backend
+
+            echo "Fetching latest code..."
+            git fetch origin main
+
+            echo "Updating application..."
+            git reset --hard origin/main
+
+            echo "Installing dependencies..."
+            npm ci --omit=dev
+
+            echo "Restarting PM2 application..."
+            pm2 reload sanatanlok-api --update-env
+
+            echo "Saving PM2 configuration..."
+            pm2 save
+
+            echo "Checking application status..."
+            pm2 status sanatanlok-api
+
+            echo "======================================"
+            echo "SanatanLok deployment successful"
+            echo "======================================"

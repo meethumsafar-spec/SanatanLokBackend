@@ -896,8 +896,6 @@ const GetDonationInfo = async (req, res) => {
     const tnxId = generateTransactionId();
     const UPI_ID = process.env.UPI_ID || "nitesh.n@ptyes";
     const upiUrl = generateUpiUrl(UPI_ID, amount, tnxId);
-    console.log("UPI ID:", UPI_ID);
-    console.log("UPI URL:", upiUrl);
     const qrBuffer = await generateQrBuffer(upiUrl);
 
     await sendDonationRequestEmail({
