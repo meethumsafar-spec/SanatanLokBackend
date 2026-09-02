@@ -1,0 +1,1 @@
+import{Qt as e,Xt as t,a as n,en as r}from"./index-1tjicMqX.js";var i=t(),a=({children:t,requiredRole:a})=>{let{isAuthenticated:o,user:s}=n(),c=r();return o?a&&s?.role!==a?(0,i.jsx)(e,{to:`/`,replace:!0}):t:(0,i.jsx)(e,{to:`/auth/sign-in`,replace:!0,state:{from:c}})};export{a as default};
