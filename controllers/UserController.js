@@ -889,7 +889,7 @@ const ContactUs = async (req, res) => {
 const GetDonationInfo = async (req, res) => {
   try {
     const {name, email, phone, frequency, address1, address2, zip, pan, isCompanyDonation, companyName, comment, amount} = req.body;
-    if(!name || !email || !phone || !frequency || !address1 || !zip || !amount){
+    if(!name || !email || !phone || !frequency || !amount){
       return sendRes(res, 400, false, "All fields are required");
     }
 
