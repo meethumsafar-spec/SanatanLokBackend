@@ -1,0 +1,1 @@
+import{$t as e,Zt as t,a as n,tn as r}from"./index-o_UTXU23.js";var i=t(),a=({children:t,requiredRole:a})=>{let{isAuthenticated:o,user:s}=n(),c=r();return o?a&&s?.role!==a?(0,i.jsx)(e,{to:`/`,replace:!0}):t:(0,i.jsx)(e,{to:`/auth/sign-in`,replace:!0,state:{from:c}})};export{a as default};
