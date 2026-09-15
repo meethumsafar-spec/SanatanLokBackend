@@ -44,6 +44,7 @@ const sendMail = async ({
     subject,
     html,
     text = "",
+    attachments = [],
 }) => {
     try {
         const mail = await transporter.sendMail({
@@ -52,6 +53,7 @@ const sendMail = async ({
             subject,
             text,
             html,
+            attachments,
         });
 
         console.log(
@@ -2098,6 +2100,208 @@ const sendDonationRequestEmail = async ({
 };
 
 
+// ==========================================
+// SEND MEMBERSHIP CARD EMAIL
+// ==========================================
+
+const sendMembershipCardEmail = async ({
+    email,
+    name,
+    memberId,
+    membershipType,
+    generatedCard,
+}) => {
+    try {
+        // ==========================================
+        // VALIDATION
+        // ==========================================
+
+        if (!email) {
+            throw new Error("Member email is required.");
+        }
+
+        if (!generatedCard?.buffer) {
+            throw new Error("Membership card buffer is required.");
+        }
+
+        const memberName = name || "Valued Member";
+        const idString = memberId || "N/A";
+        const typeString = membershipType || "Volunteer";
+        const fileName = generatedCard.fileName || `membership-card-${idString}.jpg`;
+        const contentType = generatedCard.contentType || "image/jpeg";
+
+        // ==========================================
+        // ENHANCED EMAIL HTML
+        // ==========================================
+
+        const html = `
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+                <meta charset="UTF-8" />
+                <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+                <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+                <title>Membership Card</title>
+                <style type="text/css">
+                    body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+                    table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+                    img { -ms-interpolation-mode: bicubic; border: 0; outline: none; text-decoration: none; }
+                    body { height: 100% !important; margin: 0 !important; padding: 0 !important; width: 100% !important; background-color: #f1f5f9; }
+                </style>
+            </head>
+
+            <body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+
+                <!-- OUTER CONTAINER -->
+                <table border="0" cellpadding="0" cellspacing="0" width="100%" style="table-layout: fixed;">
+                    <tr>
+                        <td align="center" style="padding: 40px 15px; background-color: #f1f5f9;">
+                            
+                            <!-- MAIN WRAPPER CARD -->
+                            <table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05); border: 1px solid #e2e8f0;">
+                                
+                                <!-- HEADER BADGE -->
+                                <tr>
+                                    <td align="center" style="background-color: #0f172a; padding: 32px 24px; border-bottom: 3px solid #10b981;">
+                                        <p style="margin: 0 0 6px 0; color: #10b981; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px;">
+                                            Official Digital Credential
+                                        </p>
+                                        <h1 style="margin: 0; color: #ffffff; font-size: 22px; font-weight: 800; tracking-tight: -0.02em;">
+                                            Sanatanlok Kalyan Foundation
+                                        </h1>
+                                    </td>
+                                </tr>
+
+                                <!-- MAIN CONTENT -->
+                                <tr>
+                                    <td style="padding: 32px 28px;">
+                                        
+                                        <!-- GREETING -->
+                                        <h2 style="margin: 0 0 12px 0; color: #0f172a; font-size: 20px; font-weight: 700;">
+                                            Welcome, ${memberName}!
+                                        </h2>
+                                        
+                                        <p style="margin: 0 0 24px 0; color: #475569; font-size: 14px; line-height: 1.6;">
+                                            Congratulations and welcome to the <strong>Sanatanlok Kalyan Foundation</strong> family. Your official membership registration has been completed and verified.
+                                        </p>
+
+                                        <!-- MEMBER DETAILS TABLE -->
+                                        <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 24px;">
+                                            <tr>
+                                                <td style="padding: 16px 20px; border-bottom: 1px solid #e2e8f0;">
+                                                    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+                                                        <tr>
+                                                            <td style="color: #64748b; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Member ID</td>
+                                                            <td align="right" style="color: #0f172a; font-size: 14px; font-weight: 700; font-family: monospace;">${idString}</td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 16px 20px; border-bottom: 1px solid #e2e8f0;">
+                                                    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+                                                        <tr>
+                                                            <td style="color: #64748b; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Membership Type</td>
+                                                            <td align="right" style="color: #0f172a; font-size: 14px; font-weight: 600;">${typeString}</td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 16px 20px;">
+                                                    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+                                                        <tr>
+                                                            <td style="color: #64748b; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Status</td>
+                                                            <td align="right">
+                                                                <span style="background-color: #d1fae5; color: #047857; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px;">
+                                                                    ● Active
+                                                                </span>
+                                                            </td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                        </table>
+
+                                        <!-- EMBEDDED CARD PREVIEW -->
+                                        <div style="text-align: center; margin-bottom: 24px;">
+                                            <p style="margin: 0 0 12px 0; color: #0f172a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
+                                                Your Digital Membership Card
+                                            </p>
+                                            <div style="border-radius: 12px; overflow: hidden; border: 1px solid #cbd5e1; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
+                                                <img src="cid:membership-card" alt="Membership Card Preview" style="width: 100%; max-width: 100%; height: auto; display: block;" />
+                                            </div>
+                                        </div>
+
+                                        <!-- ATTACHMENT NOTICE BOX -->
+                                        <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px 16px; margin-bottom: 8px;">
+                                            <tr>
+                                                <td style="color: #1e40af; font-size: 13px; line-height: 1.5; text-align: center;">
+                                                    📎 <strong>Note:</strong> A high-resolution copy of your membership card is also attached directly to this email for offline saving and printing.
+                                                </td>
+                                            </tr>
+                                        </table>
+
+                                    </td>
+                                </tr>
+
+                                <!-- FOOTER -->
+                                <tr>
+                                    <td align="center" style="background-color: #f8fafc; padding: 24px; border-top: 1px solid #e2e8f0;">
+                                        <p style="margin: 0 0 6px 0; color: #64748b; font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;">
+                                            Seva • Sanskar • Samaj • Kalyan
+                                        </p>
+                                        <p style="margin: 0; font-size: 12px;">
+                                            <a href="https://sanatanlokkalyanfoundation.org" target="_blank" style="color: #0f172a; font-weight: 700; text-decoration: none;">
+                                                sanatanlokkalyanfoundation.org
+                                            </a>
+                                        </p>
+                                    </td>
+                                </tr>
+
+                            </table>
+
+                        </td>
+                    </tr>
+                </table>
+
+            </body>
+            </html>
+        `;
+
+        // ==========================================
+        // SEND EMAIL
+        // ==========================================
+
+        await sendMail({
+            to: email,
+            subject: "Your Official Sanatanlok Kalyan Foundation Membership Card",
+            html,
+            attachments: [
+                {
+                    filename: fileName,
+                    content: generatedCard.buffer,
+                    contentType: contentType,
+                    cid: "membership-card", // Embeds image directly into <img src="cid:membership-card" />
+                },
+            ],
+        });
+
+        return {
+            success: true,
+        };
+
+    } catch (error) {
+        console.error(
+            "❌ Membership card email error:",
+            error.message
+        );
+
+        throw error;
+    }
+};
+
+
 
 // ==========================================
 // EXPORT
@@ -2110,5 +2314,6 @@ export {
     verifyMailConnection,
     sendContactUsEmail,
     sendForgotPasswordEmail,
-    sendDonationRequestEmail
+    sendDonationRequestEmail,
+    sendMembershipCardEmail
 };

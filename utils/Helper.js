@@ -46,4 +46,24 @@ const generateUpiUrl = (UPI_ID, amount, transactionId) => {
     );
 };
 
-export {validateEmail, generateTokenId, generateOtp, generateTransactionId, generateUpiUrl};
+const maskEmail = (email) => {
+    if (!email || typeof email !== "string") {
+        return null;
+    }
+
+    const [username, domain] = email.split("@");
+
+    if (!username || !domain) {
+        return null;
+    }
+
+    if (username.length <= 2) {
+        return `${username[0]}***@${domain}`;
+    }
+
+    return `${username.slice(0, 2)}${"*".repeat(
+        Math.max(username.length - 2, 3)
+    )}@${domain}`;
+};
+
+export {validateEmail, generateTokenId, generateOtp, generateTransactionId, generateUpiUrl, maskEmail};

@@ -1,11 +1,14 @@
 import User from '../models/User.js';
 import bcrypt from 'bcrypt';
+import mongoose from 'mongoose';
 import { generateToken } from '../utils/jwt.js';
 import sendRes from '../utils/sendRes.js';
-import { validateEmail, generateTokenId, generateOtp, generateTransactionId, generateUpiUrl } from '../utils/Helper.js';
+import { validateEmail, generateTokenId, generateOtp, generateTransactionId, generateUpiUrl, maskEmail } from '../utils/Helper.js';
 import TokenBlacklist from '../models/TokenBlacklist.js';
-import { sendContactUsEmail, sendDonationRequestEmail, sendForgotPasswordEmail, sendOtpEmail } from '../services/mailService.js';
+import { sendContactUsEmail, sendDonationRequestEmail, sendForgotPasswordEmail, sendMembershipCardEmail, sendOtpEmail } from '../services/mailService.js';
 import { generateQrBuffer } from '../utils/generateQr.js';
+import { uploadToS3, deleteFromS3, generateSignedUrl } from './LegalDocController.js';
+import generateMemberCard from '../services/memberCardService.js';
 
 // =====================================================
 // DEFAULT ROUTE
@@ -92,7 +95,7 @@ const SignUp = async (req, res) => {
       auth: {
         authenticated: false,
         otp: otp,
-        expiresAt
+        otpExp: expiresAt
       }
     });
 
@@ -384,6 +387,27 @@ const AuthVerify = async (req, res) => {
     user.auth.otpAttempts = 0;
 
     await user.save();
+
+    const profileImage = user?.avatar ? await generateSignedUrl(user.avatar) : null;
+    const memberShipCard = await generateMemberCard({
+      id: user._id,
+      name: `${user.firstName} ${user.lastName}`,
+      memberId: user.memberId,
+      validFrom: new Date(user.createdAt),
+      validUntil: new Date(user.createdAt).setFullYear(new Date(user.createdAt).getFullYear() + 1),
+      photo: profileImage
+    });
+
+    setImmediate(async () => {
+      await sendMembershipCardEmail({
+        email: user.email,
+        name: `${user.firstName} ${user.lastName}`,
+        memberId: user.memberId,
+        membershipType: "Member",
+        generatedCard: memberShipCard
+      })
+    }, 0);
+
 
     return sendRes(
       res,
@@ -719,6 +743,8 @@ const GetProfile = async (req, res) => {
       );
     }
 
+    const signProfile = user?.avatar ? await generateSignedUrl(user?.avatar) : null;
+
     return sendRes(
       res,
       200,
@@ -731,7 +757,10 @@ const GetProfile = async (req, res) => {
           lastName: user.lastName,
           email: user.email,
           role: user?.accountType,
-          isVerified: user?.auth?.authenticated === true
+          isVerified: user?.auth?.authenticated === true,
+          profile: signProfile,
+          phone: user?.phone || "",
+          memberId: user?.memberId,
         },
       }
     );
@@ -744,6 +773,595 @@ const GetProfile = async (req, res) => {
       500,
       false,
       "Something went wrong while fetching profile."
+    );
+  }
+};
+
+// =====================================================
+// UPDATE PROFILE
+// =====================================================
+const UpdateProfile = async (req, res) => {
+  try {
+    const { id } = req.user;
+
+    const {
+      firstName,
+      lastName,
+      phone,
+    } = req.body;
+
+    const profileImage = req.file;
+
+    // ============================================================
+    // VALIDATION
+    // ============================================================
+
+    if (!firstName?.trim() || !lastName?.trim()) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "First name and last name are required."
+      );
+    }
+
+    if (firstName.trim().length > 50) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "First name cannot exceed 50 characters."
+      );
+    }
+
+    if (lastName.trim().length > 50) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "Last name cannot exceed 50 characters."
+      );
+    }
+
+    // ============================================================
+    // FIND USER
+    // ============================================================
+
+    const user = await User.findById(id);
+
+    if (!user) {
+      return sendRes(
+        res,
+        404,
+        false,
+        "User not found."
+      );
+    }
+
+    // ============================================================
+    // UPDATE BASIC INFORMATION
+    // ============================================================
+
+    user.firstName = firstName.trim();
+    user.lastName = lastName.trim();
+
+    if (phone !== undefined) {
+      user.phone = phone?.trim() || "";
+    }
+
+    // ============================================================
+    // PROFILE IMAGE
+    // ============================================================
+
+    let oldAvatar = null;
+    let newAvatar = null;
+
+    if (profileImage) {
+      oldAvatar = user.avatar;
+
+      // Generate a safe unique file name
+      const extension =
+        profileImage.originalname
+          ?.split(".")
+          .pop()
+          ?.toLowerCase() || "jpg";
+
+      const fileName = `avatar-${Date.now()}.${extension}`;
+
+      const uploadRes = await uploadToS3(
+        profileImage,
+        `/profile/${id}/${fileName}`
+      );
+
+      if (!uploadRes?.key) {
+        return sendRes(
+          res,
+          500,
+          false,
+          "Unable to upload profile image."
+        );
+      }
+
+      newAvatar = uploadRes.key;
+
+      user.avatar = newAvatar;
+    }
+
+    // ============================================================
+    // SAVE USER
+    // ============================================================
+
+    await user.save();
+
+    // ============================================================
+    // DELETE OLD IMAGE
+    // ============================================================
+
+    if (oldAvatar && newAvatar && oldAvatar !== newAvatar) {
+      try {
+        await deleteFromS3(oldAvatar);
+      } catch (deleteError) {
+        console.error(
+          "Old profile image deletion failed:",
+          deleteError
+        );
+      }
+    }
+
+    // ============================================================
+    // SIGNED URL
+    // ============================================================
+
+    let profile = null;
+
+    if (user.avatar) {
+      try {
+        profile = await generateSignedUrl(user.avatar);
+      } catch (signedUrlError) {
+        console.error(
+          "Profile signed URL generation failed:",
+          signedUrlError
+        );
+      }
+    }
+
+    // ============================================================
+    // RESPONSE
+    // ============================================================
+
+    return sendRes(
+      res,
+      200,
+      true,
+      "Profile updated successfully.",
+      {
+        memberId: user.memberId,
+
+        firstName: user.firstName,
+
+        lastName: user.lastName,
+
+        email: user.email,
+
+        phone: user.phone,
+
+        role: user?.accountType,
+
+        isVerified:
+          user?.auth?.authenticated === true,
+
+        profile,
+      }
+    );
+  } catch (error) {
+    console.error(
+      "Update profile error:",
+      error
+    );
+
+    return sendRes(
+      res,
+      500,
+      false,
+      "Something went wrong while updating profile."
+    );
+  }
+};
+
+// =====================================================
+// CHANGE PASSWORD
+// =====================================================
+const ChangePassword = async (req, res) => {
+  try {
+    const { id } = req.user;
+
+    const {
+      currentPassword,
+      newPassword,
+      confirmPassword,
+    } = req.body;
+
+    // ============================================================
+    // VALIDATE REQUIRED FIELDS
+    // ============================================================
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "All fields are required."
+      );
+    }
+
+    // ============================================================
+    // VALIDATE NEW PASSWORD
+    // ============================================================
+
+    if (newPassword.length < 6) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "New password must be at least 6 characters."
+      );
+    }
+
+    if (newPassword.length > 200) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "New password cannot exceed 200 characters."
+      );
+    }
+
+    // ============================================================
+    // CONFIRM PASSWORD
+    // ============================================================
+
+    if (newPassword !== confirmPassword) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "New password and confirm password do not match."
+      );
+    }
+
+    // ============================================================
+    // FIND USER
+    // ============================================================
+
+    const user = await User.findById(id);
+
+    if (!user) {
+      return sendRes(
+        res,
+        404,
+        false,
+        "User not found."
+      );
+    }
+
+    // ============================================================
+    // CHECK CURRENT PASSWORD
+    // ============================================================
+
+    const isPasswordValid = await bcrypt.compare(
+      currentPassword,
+      user.password
+    );
+
+    if (!isPasswordValid) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "Current password is incorrect."
+      );
+    }
+
+    // ============================================================
+    // PREVENT SAME PASSWORD
+    // ============================================================
+
+    const isSamePassword = await bcrypt.compare(
+      newPassword,
+      user.password
+    );
+
+    if (isSamePassword) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "New password must be different from your current password."
+      );
+    }
+
+    // ============================================================
+    // HASH NEW PASSWORD
+    // ============================================================
+
+    user.password = await bcrypt.hash(
+      newPassword,
+      10
+    );
+
+    await user.save();
+
+    // ============================================================
+    // SUCCESS
+    // ============================================================
+
+    return sendRes(
+      res,
+      200,
+      true,
+      "Password changed successfully."
+    );
+
+  } catch (error) {
+    console.error(
+      "Change password error:",
+      error
+    );
+
+    return sendRes(
+      res,
+      500,
+      false,
+      "Something went wrong while changing password."
+    );
+  }
+};
+
+// =====================================================
+// MEMBERSHIP CARD
+// =====================================================
+
+const getMemberShipCard = async (req, res) => {
+  try {
+    // ============================================================
+    // USER ID
+    // ============================================================
+
+    const { id } = req.user;
+
+    if (!id) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "User id is required."
+      );
+    }
+
+    // ============================================================
+    // FIND USER
+    // ============================================================
+
+    const user = await User.findById(id);
+
+    if (!user) {
+      return sendRes(
+        res,
+        404,
+        false,
+        "User not found."
+      );
+    }
+
+    // ============================================================
+    // MEMBER ID
+    // ============================================================
+
+    if (!user.memberId) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "Membership ID not found."
+      );
+    }
+
+    // ============================================================
+    // MEMBER NAME
+    // ============================================================
+
+    const memberName = [
+      user.firstName,
+      user.lastName,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .trim();
+
+    if (!memberName) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "Member name is required."
+      );
+    }
+
+    // ============================================================
+    // MEMBERSHIP DATES
+    // ============================================================
+
+    const validFrom = new Date();
+
+    const validUntil = new Date(validFrom);
+
+    validUntil.setFullYear(
+      validUntil.getFullYear() + 1
+    );
+
+    // ============================================================
+    // MEMBER PHOTO
+    // ============================================================
+
+    let signImageUrl = null;
+
+    if (user.avatar) {
+      signImageUrl = await generateSignedUrl(
+        user.avatar
+      );
+    }
+
+    // ============================================================
+    // GENERATE MEMBERSHIP CARD
+    // ============================================================
+
+    const generatedCard = await generateMemberCard({
+      id: user._id.toString(),
+      memberId: user.memberId,
+      name: memberName,
+      membershipType:
+        user.membershipType || "Volunteer",
+      validFrom,
+      validUntil,
+      photo: signImageUrl,
+    });
+
+    // ============================================================
+    // VALIDATE GENERATED CARD
+    // ============================================================
+
+    if (
+      !generatedCard ||
+      !generatedCard.buffer
+    ) {
+      return sendRes(
+        res,
+        500,
+        false,
+        "Something went wrong while generating membership card."
+      );
+    }
+
+    // ============================================================
+    // CONVERT JPEG BUFFER TO BASE64 DATA URL
+    // ============================================================
+
+    const imageBase64 =
+      `data:${generatedCard.contentType};base64,` +
+      generatedCard.buffer.toString("base64");
+
+
+    // ============================================================
+    // SEND RESPONSE
+    // ============================================================
+
+    return sendRes(
+      res,
+      200,
+      true,
+      "Membership card generated successfully.",
+      {imageBase64: imageBase64}
+    );
+
+  } catch (error) {
+    console.error(
+      "Get membership card error:",
+      error
+    );
+
+    return sendRes(
+      res,
+      500,
+      false,
+      "Something went wrong while generating membership card."
+    );
+  }
+};
+
+// =====================================================
+// MEMBERSHIP VERIFY
+// =====================================================
+const verifyMembership = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // ============================================================
+    // VALIDATE MEMBERSHIP ID
+    // ============================================================
+
+    if (!id) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "Membership ID is required."
+      );
+    }
+
+    // Validate MongoDB ObjectId
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return sendRes(
+        res,
+        400,
+        false,
+        "Invalid membership ID."
+      );
+    }
+
+    // ============================================================
+    // FIND USER
+    // ============================================================
+
+    const user = await User.findById(id);
+
+    if (!user) {
+      return sendRes(
+        res,
+        404,
+        false,
+        "User not found."
+      );
+    }
+
+    // ============================================================
+    // PROFILE IMAGE
+    // ============================================================
+
+    let profileImage = null;
+
+    if (user.avatar) {
+      profileImage = await generateSignedUrl(
+        user.avatar
+      );
+    }
+
+    // ============================================================
+    // RESPONSE
+    // ============================================================
+
+    return sendRes(
+      res,
+      200,
+      true,
+      "Membership verified successfully.",
+      {
+        name: `${user.firstName || ""} ${user.lastName || ""}`.trim(),
+        memberId: user.memberId,
+        email: maskEmail(user.email),
+        profile: profileImage,
+      }
+    );
+  } catch (error) {
+    console.error(
+      "Verify membership error:",
+      error
+    );
+
+    return sendRes(
+      res,
+      500,
+      false,
+      "Something went wrong while verifying membership."
     );
   }
 };
@@ -941,5 +1559,9 @@ export {
   ContactUs,
   ForgotPassword,
   ResetPassword,
-  GetDonationInfo
+  GetDonationInfo,
+  ChangePassword,
+  UpdateProfile,
+  getMemberShipCard,
+  verifyMembership
 };
