@@ -66,4 +66,35 @@ const maskEmail = (email) => {
     )}@${domain}`;
 };
 
+
+export const generateOTP = (length = 6) => {
+    if (!Number.isInteger(length) || length < 1) {
+        throw new Error("OTP length must be a positive integer");
+    }
+
+    const min = 10 ** (length - 1);
+    const max = 10 ** length - 1;
+
+    return crypto
+        .randomInt(min, max + 1)
+        .toString()
+        .padStart(length, "0");
+};
+
+export const generateOtpMessage = (otp) => {
+  if (!/^\d{6}$/.test(String(otp))) {
+    throw new Error("OTP must be exactly 6 digits.");
+  }
+
+  return `Jai Shri Ram!
+
+Sanatanlok Kalyan Foundation: Your OTP is ${otp}. 🙏
+
+सेवा, संस्कार और धर्म के मार्ग पर चलकर, आइए समाज कल्याण में अपना योगदान दें।
+
+धर्मो रक्षति रक्षितः
+
+Do not share this OTP with anyone.`;
+};
+
 export {validateEmail, generateTokenId, generateOtp, generateTransactionId, generateUpiUrl, maskEmail};

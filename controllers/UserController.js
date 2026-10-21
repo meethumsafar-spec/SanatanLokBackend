@@ -1,6 +1,7 @@
 import User from '../models/User.js';
 import bcrypt from 'bcrypt';
 import mongoose from 'mongoose';
+import DonationInfo from '../models/DonationInfo.js';
 import { generateToken } from '../utils/jwt.js';
 import sendRes from '../utils/sendRes.js';
 import { validateEmail, generateTokenId, generateOtp, generateTransactionId, generateUpiUrl, maskEmail } from '../utils/Helper.js';
@@ -1515,6 +1516,8 @@ const GetDonationInfo = async (req, res) => {
     const UPI_ID = process.env.UPI_ID || "nitesh.n@ptyes";
     const upiUrl = generateUpiUrl(UPI_ID, amount, tnxId);
     const qrBuffer = await generateQrBuffer(upiUrl);
+
+    await DonationInfo.create({ tnxId, upiUrl, details: req.body });
 
     await sendDonationRequestEmail({
       tnxId,

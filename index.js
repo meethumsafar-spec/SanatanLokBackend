@@ -29,6 +29,7 @@ import legalDocRoutes from './routes/LegalDocRoutes.js';
 import ourVideoRoutes from './routes/OurVideoRoutes.js';
 import galleryRoutes from './routes/galleryRoutes.js';
 import campaignRoutes from './routes/campaignRoutes.js';
+import smsRoutes from './routes/smsRoutes.js';
 
 const API_VERSION = process.env.API_VERSION || 'v1';
 
@@ -39,6 +40,7 @@ app.use(`/${API_VERSION}/doc`, legalDocRoutes);
 app.use(`/${API_VERSION}/our-videos`, ourVideoRoutes);
 app.use(`/${API_VERSION}/gallery`, galleryRoutes);
 app.use(`/${API_VERSION}/campaign`, campaignRoutes);
+app.use(`/${API_VERSION}/sms`, smsRoutes);
 
 // Define your routes here
 app.get('/api', (req, res) => {
