@@ -316,7 +316,7 @@ const UpdateAdminCredentials = async (req, res) => {
             }
 
             const existingEmailUser = await User.findOne({
-                email: normalizedEmail,
+                email: newEmail?.toLowerCase().trim(),
                 _id: { $ne: user._id },
             });
             if (existingEmailUser) {
