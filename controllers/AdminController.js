@@ -302,19 +302,20 @@ const UpdateAdminCredentials = async (req, res) => {
             );
         }
 
-        if (newEmail) {
-            const normalizedEmail = validateEmail(
-                newEmail.toLowerCase().trim()
+        // Validate email
+        const normalizedEmail = validateEmail(
+            newEmail.toLowerCase().trim()
+        );
+        if (!normalizedEmail) {
+            return sendRes(
+                res,
+                400,
+                false,
+                "Invalid email address."
             );
-            if (!normalizedEmail) {
-                return sendRes(
-                    res,
-                    400,
-                    false,
-                    "Invalid email address."
-                );
-            }
+        }
 
+        if (newEmail) {
             const existingEmailUser = await User.findOne({
                 email: newEmail?.toLowerCase().trim(),
                 _id: { $ne: user._id },
@@ -328,7 +329,7 @@ const UpdateAdminCredentials = async (req, res) => {
                 );
             }
 
-            user.email = normalizedEmail;
+            user.email = newEmail?.toLowerCase().trim();
         }
 
         if (newPassword) {
